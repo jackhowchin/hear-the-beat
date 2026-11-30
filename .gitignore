@@ -1,0 +1,19 @@
+# dependencies and build output
+node_modules/
+dist/
+.vite/
+
+# participant data and recordings: NEVER commit (consent, GDPR)
+data/
+recordings/
+*.wav
+*.webm
+*.mp4
+*.mov
+
+# local secrets and OS noise
+.env
+.env.*
+.DS_Store
+*.local
+certs/
