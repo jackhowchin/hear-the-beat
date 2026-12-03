@@ -1,0 +1,525 @@
+[
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 0,
+  "t": 1000,
+  "ev": "obstacle_spawn",
+  "d": {
+   "obstacle": 0,
+   "blocked_lanes": [
+    0,
+    1
+   ],
+   "player_lane": 1,
+   "requires_change": true
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 2500,
+  "t": 3500,
+  "ev": "lane_change",
+  "d": {
+   "from_lane": 1,
+   "to_lane": 0,
+   "key": "ArrowLeft"
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 2916.666666666667,
+  "t": 3916.666666666667,
+  "ev": "collision",
+  "d": {
+   "obstacle": 0,
+   "lane": 0,
+   "requires_change": true,
+   "hits_total": 1
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 2916.666666666667,
+  "t": 3916.666666666667,
+  "ev": "score",
+  "d": {
+   "hits_total": 1,
+   "obstacles_passed": 0
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 3000,
+  "t": 4000,
+  "ev": "obstacle_spawn",
+  "d": {
+   "obstacle": 1,
+   "blocked_lanes": [
+    0,
+    2
+   ],
+   "player_lane": 0,
+   "requires_change": true
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 5833.333333333334,
+  "t": 6833.333333333334,
+  "ev": "lane_change",
+  "d": {
+   "from_lane": 0,
+   "to_lane": 1,
+   "key": "ArrowRight"
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 5841.666666666667,
+  "t": 6841.666666666667,
+  "ev": "lane_change",
+  "d": {
+   "from_lane": 1,
+   "to_lane": 2,
+   "key": "ArrowRight"
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 5916.666666666667,
+  "t": 6916.666666666667,
+  "ev": "obstacle_passed",
+  "d": {
+   "obstacle": 1,
+   "player_lane": 1,
+   "requires_change": true
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 5916.666666666667,
+  "t": 6916.666666666667,
+  "ev": "score",
+  "d": {
+   "hits_total": 1,
+   "obstacles_passed": 1
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 6000,
+  "t": 7000,
+  "ev": "obstacle_spawn",
+  "d": {
+   "obstacle": 2,
+   "blocked_lanes": [
+    1
+   ],
+   "player_lane": 2,
+   "requires_change": true
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 8916.666666666668,
+  "t": 9916.666666666668,
+  "ev": "obstacle_passed",
+  "d": {
+   "obstacle": 2,
+   "player_lane": 2,
+   "requires_change": true
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 8916.666666666668,
+  "t": 9916.666666666668,
+  "ev": "score",
+  "d": {
+   "hits_total": 1,
+   "obstacles_passed": 2
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 9000,
+  "t": 10000,
+  "ev": "obstacle_spawn",
+  "d": {
+   "obstacle": 3,
+   "blocked_lanes": [
+    0,
+    2
+   ],
+   "player_lane": 2,
+   "requires_change": true
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 10000,
+  "t": 11000,
+  "ev": "lane_change",
+  "d": {
+   "from_lane": 2,
+   "to_lane": 1,
+   "key": "ArrowLeft"
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 11916.666666666668,
+  "t": 12916.666666666668,
+  "ev": "obstacle_passed",
+  "d": {
+   "obstacle": 3,
+   "player_lane": 1,
+   "requires_change": true
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 11916.666666666668,
+  "t": 12916.666666666668,
+  "ev": "score",
+  "d": {
+   "hits_total": 1,
+   "obstacles_passed": 3
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 12000,
+  "t": 13000,
+  "ev": "obstacle_spawn",
+  "d": {
+   "obstacle": 4,
+   "blocked_lanes": [
+    1
+   ],
+   "player_lane": 1,
+   "requires_change": true
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 12500,
+  "t": 13500,
+  "ev": "lane_change",
+  "d": {
+   "from_lane": 1,
+   "to_lane": 2,
+   "key": "ArrowRight"
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 14916.666666666668,
+  "t": 15916.666666666668,
+  "ev": "obstacle_passed",
+  "d": {
+   "obstacle": 4,
+   "player_lane": 2,
+   "requires_change": true
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 14916.666666666668,
+  "t": 15916.666666666668,
+  "ev": "score",
+  "d": {
+   "hits_total": 1,
+   "obstacles_passed": 4
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 15000.000000000002,
+  "t": 16000.000000000002,
+  "ev": "obstacle_spawn",
+  "d": {
+   "obstacle": 5,
+   "blocked_lanes": [
+    0,
+    2
+   ],
+   "player_lane": 2,
+   "requires_change": true
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 16666.666666666668,
+  "t": 17666.666666666668,
+  "ev": "lane_change",
+  "d": {
+   "from_lane": 2,
+   "to_lane": 1,
+   "key": "ArrowLeft"
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 16675,
+  "t": 17675,
+  "ev": "lane_change",
+  "d": {
+   "from_lane": 1,
+   "to_lane": 2,
+   "key": "ArrowRight"
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 17916.666666666668,
+  "t": 18916.666666666668,
+  "ev": "collision",
+  "d": {
+   "obstacle": 5,
+   "lane": 2,
+   "requires_change": true,
+   "hits_total": 2
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 17916.666666666668,
+  "t": 18916.666666666668,
+  "ev": "score",
+  "d": {
+   "hits_total": 2,
+   "obstacles_passed": 4
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 18000,
+  "t": 19000,
+  "ev": "obstacle_spawn",
+  "d": {
+   "obstacle": 6,
+   "blocked_lanes": [
+    1
+   ],
+   "player_lane": 2,
+   "requires_change": true
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 20916.666666666668,
+  "t": 21916.666666666668,
+  "ev": "obstacle_passed",
+  "d": {
+   "obstacle": 6,
+   "player_lane": 2,
+   "requires_change": true
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 20916.666666666668,
+  "t": 21916.666666666668,
+  "ev": "score",
+  "d": {
+   "hits_total": 2,
+   "obstacles_passed": 5
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 21000,
+  "t": 22000,
+  "ev": "obstacle_spawn",
+  "d": {
+   "obstacle": 7,
+   "blocked_lanes": [
+    0,
+    2
+   ],
+   "player_lane": 2,
+   "requires_change": true
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 23916.666666666668,
+  "t": 24916.666666666668,
+  "ev": "collision",
+  "d": {
+   "obstacle": 7,
+   "lane": 2,
+   "requires_change": true,
+   "hits_total": 3
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 23916.666666666668,
+  "t": 24916.666666666668,
+  "ev": "score",
+  "d": {
+   "hits_total": 3,
+   "obstacles_passed": 5
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 24000,
+  "t": 25000,
+  "ev": "obstacle_spawn",
+  "d": {
+   "obstacle": 8,
+   "blocked_lanes": [
+    1
+   ],
+   "player_lane": 2,
+   "requires_change": true
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 26916.666666666668,
+  "t": 27916.666666666668,
+  "ev": "obstacle_passed",
+  "d": {
+   "obstacle": 8,
+   "player_lane": 2,
+   "requires_change": true
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 26916.666666666668,
+  "t": 27916.666666666668,
+  "ev": "score",
+  "d": {
+   "hits_total": 3,
+   "obstacles_passed": 6
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 27000.000000000004,
+  "t": 28000.000000000004,
+  "ev": "obstacle_spawn",
+  "d": {
+   "obstacle": 9,
+   "blocked_lanes": [
+    0,
+    2
+   ],
+   "player_lane": 2,
+   "requires_change": true
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 27500.000000000004,
+  "t": 28500.000000000004,
+  "ev": "lane_change",
+  "d": {
+   "from_lane": 2,
+   "to_lane": 1,
+   "key": "ArrowLeft"
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 29916.666666666668,
+  "t": 30916.666666666668,
+  "ev": "obstacle_passed",
+  "d": {
+   "obstacle": 9,
+   "player_lane": 1,
+   "requires_change": true
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 29916.666666666668,
+  "t": 30916.666666666668,
+  "ev": "score",
+  "d": {
+   "hits_total": 3,
+   "obstacles_passed": 7
+  }
+ }
+]

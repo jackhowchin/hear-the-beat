@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Head tracker test</title>
+  <style>
+    body { font: 15px/1.4 system-ui, sans-serif; margin: 16px; background: #111; color: #eee; }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    .wrap { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+    .cam { position: relative; width: 480px; height: 360px; background: #000; }
+    .cam video, .cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); }
+    .cam canvas { pointer-events: none; }
+    table { border-collapse: collapse; }
+    td { padding: 3px 12px 3px 0; vertical-align: top; }
+    td:first-child { color: #9aa; }
+    .big { font: 600 28px ui-monospace, monospace; }
+    .ok { color: #4caf50; } .warn { color: #ffb300; } .fail { color: #ef5350; }
+    button, select { font: inherit; padding: 6px 10px; margin: 2px 4px 2px 0; }
+    .box { border: 1px solid #333; padding: 8px 12px; margin-top: 10px; }
+    #state { font-weight: 600; }
+    p.note { color: #9aa; max-width: 520px; margin: 8px 0 0; }
+  </style>
+</head>
+<body>
+  <h1>Head tracker test (lane M3)</h1>
+  <div class="wrap">
+    <div>
+      <div class="cam">
+        <video id="video" autoplay muted playsinline></video>
+        <canvas id="overlay"></canvas>
+      </div>
+      <p class="note">The preview is mirrored like a mirror. Tilt your right ear to your right shoulder: roll must go positive and the right counter must go up.</p>
+    </div>
+    <div>
+      <table>
+        <tr><td>Link</td><td id="link" class="warn">not started</td></tr>
+        <tr><td>Roll</td><td class="big"><span id="roll">--</span> deg</td></tr>
+        <tr><td>Deviation from neutral</td><td><span id="dev">--</span> deg (neutral <span id="neutral">0.0</span>)</td></tr>
+        <tr><td>State</td><td id="state">-</td></tr>
+        <tr><td>Face found</td><td id="face">-</td></tr>
+        <tr><td>Frame rate</td><td id="fps">-</td></tr>
+        <tr><td>Key events (real keydown)</td><td>left <span id="kl" class="big">0</span> right <span id="kr" class="big">0</span></td></tr>
+      </table>
+      <div class="box">
+        <button id="start">Start camera</button>
+        <button id="neutral-btn" disabled>Set neutral (sit still, look ahead)</button>
+        <label><input type="checkbox" id="overlay-on" /> debug overlay</label>
+      </div>
+      <div class="box">
+        <strong>Counter mode.</strong> Pick a run, press Start run, do 40 tilts (or 40 bobs), press Stop run.
+        <div>
+          <select id="mode">
+            <option value="tilt">Tilt run (expect 40 events)</option>
+            <option value="bob">Bob run (expect 0 events)</option>
+          </select>
+          <button id="run" disabled>Start run</button>
+          <button id="reset-counts">Reset counts</button>
+        </div>
+        <table>
+          <tr><td>Tilt run</td><td id="tilt-res">left 0, right 0, total 0</td></tr>
+          <tr><td>Bob run</td><td id="bob-res">left 0, right 0, total 0</td></tr>
+        </table>
+      </div>
+      <div class="box">
+        <button id="csv" disabled>Download roll CSV</button>
+        <span id="rows">0 rows</span>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/dev/head-test.ts"></script>
+</body>
+</html>

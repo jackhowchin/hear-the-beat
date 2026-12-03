@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Audio test</title>
+  <style>
+    body { font: 15px/1.4 system-ui, sans-serif; margin: 16px; background: #111; color: #eee; max-width: 960px; }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    h2 { font-size: 15px; margin: 0 0 6px; color: #9cf; }
+    .box { border: 1px solid #333; padding: 8px 12px; margin-top: 10px; }
+    button, select, input { font: inherit; padding: 6px 10px; margin: 2px 4px 2px 0; }
+    input[type=number] { width: 5em; }
+    .ok { color: #4caf50; } .warn { color: #ffb300; } .fail { color: #ef5350; }
+    .meter { position: relative; height: 18px; width: 100%; max-width: 520px; background: #222; border: 1px solid #444; }
+    .meter .bar { position: absolute; left: 0; top: 0; bottom: 0; background: #4caf50; width: 0; }
+    .meter .peak { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; left: 0; }
+    .meter.clip .bar { background: #ef5350; }
+    pre { background: #1a1a1a; padding: 8px; overflow: auto; max-height: 280px; margin: 6px 0 0; font: 12px/1.35 ui-monospace, monospace; }
+    p.note { color: #9aa; margin: 6px 0 0; max-width: 820px; }
+    td { padding: 2px 12px 2px 0; vertical-align: top; } td:first-child { color: #9aa; }
+  </style>
+</head>
+<body>
+  <h1>Audio test (lane M2): spikes S3 and S5 on the real hardware</h1>
+  <p class="note">Operator and developer page only. The live level meter below never appears in the participant app. Open it at
+    <b>http://127.0.0.1:5173/dev/audio-test.html</b> (or localhost): the microphone needs a secure context, and a LAN IP over plain http does not count.
+    Set macOS Mic Mode to Standard first. Headphones and mic on the SAME device (built-in jack or the same interface).</p>
+
+  <div class="box">
+    <h2>1. Devices</h2>
+    <button id="enable">Enable audio and mic</button>
+    Mic <select id="micSel"></select>
+    Headphones <select id="outSel"></select>
+    <div id="status"></div>
+    <table><tbody>
+      <tr><td>sample rate</td><td id="rate">-</td></tr>
+      <tr><td>mic track settings</td><td id="settings">-</td></tr>
+      <tr><td>clock mapping</td><td id="mapping">-</td></tr>
+      <tr><td>stream gaps (dropped)</td><td id="gaps">-</td></tr>
+    </tbody></table>
+  </div>
+
+  <div class="box">
+    <h2>2. Live mic level (this page only)</h2>
+    <div class="meter" id="meter"><div class="bar" id="bar"></div><div class="peak" id="peak"></div></div>
+    <div id="levelText">-</div>
+  </div>
+
+  <div class="box">
+    <h2>3. Click schedule</h2>
+    Beats <input id="clickBeats" type="number" value="20" min="1" max="240" />
+    <button id="playClicks">Play click schedule</button>
+    <p class="note">Plays the real schedule (config tempo, masking noise on) on one AudioContext and records the mic meanwhile.</p>
+  </div>
+
+  <div class="box">
+    <h2>4. Record and list detected claps (S3)</h2>
+    Seconds <input id="recSecs" type="number" value="10" min="3" max="60" />
+    <button id="record">Record and list claps</button>
+    <p class="note">Masking noise plays while recording, as in a block. Clap at the pace you like. Detector: high-pass, envelope, refractory period.</p>
+    <pre id="claps">-</pre>
+  </div>
+
+  <div class="box">
+    <h2>5. Three minute recording (S3, S5)</h2>
+    <button id="long">Record a full block (3 min)</button>
+    <button id="longStop">Stop early</button>
+    <div id="longInfo">-</div>
+    <p class="note">Pass: zero dropped chunks, every chunk contiguous, WAV length equals the expected frame count.</p>
+  </div>
+
+  <div class="box">
+    <h2>6. Calibration, click only (earcup against the mic) (S5)</h2>
+    Beats <input id="calBeats" type="number" value="240" min="20" max="240" />
+    <button id="cal">Run calibration (click only)</button>
+    <p class="note">Put one earcup against the mic. 80 beats is the real 60 s block (what the session calibration plays); 240 beats is a 3 minute stress run. Reports median, SD, first-pulse outlier and drift (first 10 versus last 10). S5 pass: drift at most 2 ms. The phone half is run from the session shell.</p>
+    <pre id="calOut">-</pre>
+  </div>
+
+  <div class="box">
+    <h2>7. Last recording</h2>
+    <button id="wav">Download WAV</button> <span id="wavInfo">nothing recorded yet</span>
+    <div>Fake logger sink: <span id="sink">-</span></div>
+  </div>
+
+  <script type="module" src="./audio-test.ts"></script>
+</body>
+</html>

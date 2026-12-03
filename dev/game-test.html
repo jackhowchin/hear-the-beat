@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Game test</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #101318; color: #d6dae0; font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+    main { max-width: 980px; margin: 0 auto; padding: 16px; }
+    #stage { width: 100%; aspect-ratio: 16 / 9; background: #1b1f26; }
+    table { border-collapse: collapse; margin-top: 12px; }
+    td { padding: 2px 18px 2px 0; }
+    td:first-child { color: #8c94a0; }
+    p { color: #8c94a0; }
+  </style>
+</head>
+<body>
+  <main>
+    <div id="stage"></div>
+    <table id="stats"></table>
+    <p>ArrowLeft and ArrowRight move one lane per press. Add <code>?seed=123</code> to change the seed. The game never ends.</p>
+  </main>
+  <script type="module" src="./game-test.ts"></script>
+</body>
+</html>
