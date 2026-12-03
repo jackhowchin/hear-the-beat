@@ -1,0 +1,7 @@
+{
+  "type": "sync_pong",
+  "id": 7,
+  "t_ping_send_ms": 12000.5,
+  "t_recv_ms": 53100.1,
+  "t_send_ms": 53100.2
+}

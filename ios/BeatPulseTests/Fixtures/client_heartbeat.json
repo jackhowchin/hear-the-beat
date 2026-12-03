@@ -1,0 +1,7 @@
+{
+  "type": "heartbeat",
+  "n": 31,
+  "t_client_ms": 53900,
+  "armed": true,
+  "engine_running": true
+}

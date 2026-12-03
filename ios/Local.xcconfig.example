@@ -1,0 +1,7 @@
+// Copy this file to Local.xcconfig (same folder). Local.xcconfig is git-ignored.
+// DEVELOPMENT_TEAM is your 10-character Apple Team ID.
+// Where to find it: Xcode > Settings > Accounts > select your Apple ID > the team row
+// (a free "Personal Team" works), or open the project in Xcode, select the BeatPulse target,
+// Signing & Capabilities, and pick the team from the dropdown (Xcode then shows the ID).
+// Also visible at developer.apple.com/account under Membership details.
+DEVELOPMENT_TEAM = ABCDE12345

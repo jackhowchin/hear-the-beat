@@ -1,0 +1,8 @@
+{
+  "type": "hello",
+  "client": "ios-native",
+  "model": "iPhone15,4",
+  "os": "iOS 26.1",
+  "app_version": "0.1.0",
+  "protocol_version": 2
+}

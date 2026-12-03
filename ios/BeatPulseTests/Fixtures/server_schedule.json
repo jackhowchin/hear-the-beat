@@ -1,0 +1,15 @@
+{
+  "type": "schedule",
+  "block": "B4",
+  "attempt": 1,
+  "beats": [
+    {
+      "k": 0,
+      "at_client_ms": 53200
+    },
+    {
+      "k": 1,
+      "at_client_ms": 53950
+    }
+  ]
+}

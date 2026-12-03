@@ -1,0 +1,57 @@
+{
+  "type": "block_pattern",
+  "block": "B4",
+  "attempt": 1,
+  "ahap": {
+    "Version": 1,
+    "Pattern": [
+      {
+        "Event": {
+          "Time": 0,
+          "EventType": "HapticTransient",
+          "EventParameters": [
+            {
+              "ParameterID": "HapticIntensity",
+              "ParameterValue": 1
+            },
+            {
+              "ParameterID": "HapticSharpness",
+              "ParameterValue": 0.5
+            }
+          ]
+        }
+      },
+      {
+        "Event": {
+          "Time": 0.75,
+          "EventType": "HapticTransient",
+          "EventParameters": [
+            {
+              "ParameterID": "HapticIntensity",
+              "ParameterValue": 1
+            },
+            {
+              "ParameterID": "HapticSharpness",
+              "ParameterValue": 0.5
+            }
+          ]
+        }
+      },
+      {
+        "Event": {
+          "Time": 1.5,
+          "EventType": "HapticContinuous",
+          "EventDuration": 0.06,
+          "EventParameters": [
+            {
+              "ParameterID": "HapticIntensity",
+              "ParameterValue": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "start_at_client_ms": 53200,
+  "event_count": 3
+}

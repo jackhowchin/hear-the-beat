@@ -1,0 +1,570 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		04E48B96B7A1A1FA9A5951E2 /* client_preflight_result.json in Resources */ = {isa = PBXBuildFile; fileRef = BA89A66E1E2ED367CB56669C /* client_preflight_result.json */; };
+		0C94FA05F6C208E42593AC46 /* ProtocolFixtureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0B423553807B53C7B4BCDC3 /* ProtocolFixtureTests.swift */; };
+		181EB0BDE677F8878D75273D /* HapticClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B0630ED373C4542B310D9A5 /* HapticClient.swift */; };
+		1943A5F31DB98164CA3BD37B /* client_pattern_started.json in Resources */ = {isa = PBXBuildFile; fileRef = FFF6B67AA638FC9069A329C1 /* client_pattern_started.json */; };
+		19DB8D98F8E59F89CE51D6A5 /* ahap_short_transient.json in Resources */ = {isa = PBXBuildFile; fileRef = 9D81006CEE5972DDC8FAFFF8 /* ahap_short_transient.json */; };
+		1E9AB800A30B6EDB20E23A72 /* config_haptic.json in Resources */ = {isa = PBXBuildFile; fileRef = 26B6FE1C7225F533566F678B /* config_haptic.json */; };
+		2CDE46B2FEF5426C7365C356 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9F4FDE4D2DB392FD6BE8A15 /* AppModel.swift */; };
+		3960E9AE29574BCAEF2B7981 /* EngineBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = E57ED57B35F89E749D40F2DB /* EngineBackend.swift */; };
+		3F40D3A155BE206C79BDF644 /* PatternBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EAF9B56098D238F0F515560 /* PatternBuilder.swift */; };
+		45F9646483BF2BC076FAAC34 /* server_welcome.json in Resources */ = {isa = PBXBuildFile; fileRef = 8E7B2C0AECD2DD77B760D84E /* server_welcome.json */; };
+		46B0C4746A85959F0F2B2800 /* ahap_short_continuous.json in Resources */ = {isa = PBXBuildFile; fileRef = CD135A843B8B1D6BDB9536CC /* ahap_short_continuous.json */; };
+		48C8ACE27C873621B1AD086D /* WebSocketTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CB9ED38507374BA93B5CC14 /* WebSocketTransport.swift */; };
+		56A2072A59700D6E3B2E8787 /* client_sync_ping.json in Resources */ = {isa = PBXBuildFile; fileRef = 7B2B3ADE02E729A2C2B747B6 /* client_sync_ping.json */; };
+		59F871107A86ABE7B8970225 /* Config.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4FACBE141D61817355F174F /* Config.swift */; };
+		5A1290426BC3908015971437 /* client_engine_stopped.json in Resources */ = {isa = PBXBuildFile; fileRef = 48C941D69DAF5D025BE39949 /* client_engine_stopped.json */; };
+		5CAC769B552A5A6BB8A15EB5 /* client_pattern_ready.json in Resources */ = {isa = PBXBuildFile; fileRef = A98339C8304AD503B468276C /* client_pattern_ready.json */; };
+		639143C9957F62F25621CA7B /* server_sync_pong.json in Resources */ = {isa = PBXBuildFile; fileRef = 11D065AD037D50D296186467 /* server_sync_pong.json */; };
+		698306151AD7164F58DD0856 /* client_heartbeat.json in Resources */ = {isa = PBXBuildFile; fileRef = C05C5174CC0671E94C91EA0D /* client_heartbeat.json */; };
+		701A02CCA99CCC148031F7C4 /* HapticEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5F65EBA0A6D3F1EF18B52AA /* HapticEngine.swift */; };
+		8C6620E90165310313E40B6D /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6BC22B6C760761E3DB8B59A /* ContentView.swift */; };
+		986B0240646CA4F4B3686890 /* server_preflight_pulse.json in Resources */ = {isa = PBXBuildFile; fileRef = 54A616C8E8BBA20F2F5B518D /* server_preflight_pulse.json */; };
+		A7F89770651B4A5F89E40AB6 /* StartRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 613350F29658C960E98163CB /* StartRecord.swift */; };
+		A851BDE3FC10B2CF7D3CD98D /* client_arm.json in Resources */ = {isa = PBXBuildFile; fileRef = 7C522BABEE2C8AB535A347BB /* client_arm.json */; };
+		A92679A04D00BB657F64F2CD /* Protocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D257D5050C8D210E16D3160 /* Protocol.swift */; };
+		AAEFD4B55C0F3672B83DA42E /* server_stop_pattern.json in Resources */ = {isa = PBXBuildFile; fileRef = 8BEA4CA4A9EB5D0F9723C75A /* server_stop_pattern.json */; };
+		B5BA657E722A7775C1CD2252 /* client_hello.json in Resources */ = {isa = PBXBuildFile; fileRef = 60D269553971A1BA5492A558 /* client_hello.json */; };
+		C23FBB76592E01E0A02E8F0D /* block_pattern_built.json in Resources */ = {isa = PBXBuildFile; fileRef = 01B42783F5A63BDDC94A3D9C /* block_pattern_built.json */; };
+		CA52DC17A9E57FF95FE3BD0D /* ahap_short.json in Resources */ = {isa = PBXBuildFile; fileRef = 8C6242C609A356D5072B7598 /* ahap_short.json */; };
+		CC14095C4992B59ED861BA62 /* server_schedule.json in Resources */ = {isa = PBXBuildFile; fileRef = 00B3471432BE2DAE5BF924E1 /* server_schedule.json */; };
+		D2D5D34DE20126F61830B7B5 /* client_fired.json in Resources */ = {isa = PBXBuildFile; fileRef = 8610E790DB9A2C9A0CB0D84B /* client_fired.json */; };
+		D8D1FD5D9A6DAE90999FFFBD /* server_sync_ping.json in Resources */ = {isa = PBXBuildFile; fileRef = 5F956A76DEE6C9D49252E4A4 /* server_sync_ping.json */; };
+		DC0CDB6BD729B65704112F83 /* server_block_pattern.json in Resources */ = {isa = PBXBuildFile; fileRef = 88A764406709A8D801207A1B /* server_block_pattern.json */; };
+		E39E4B89015E4E91CDC652EB /* PatternBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0147EA4C65B2BE3C3D636BA2 /* PatternBuilderTests.swift */; };
+		F97AD8E17FE04F38E6B0634D /* BeatPulseApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28008BB3658B6C0EAFA2478E /* BeatPulseApp.swift */; };
+		FC000D314AE5AA16C40FBA7D /* HapticClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E12873B8419A2679995CBFB /* HapticClientTests.swift */; };
+		FE2F6AADEC169DCC5DEBB66A /* client_sync_pong.json in Resources */ = {isa = PBXBuildFile; fileRef = 0E5042E0FCE7011DC6879E3F /* client_sync_pong.json */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		038CDFCC06A8AEAEFC398DF5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6A75AE6A690FD3F391D9BD9E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B17A24F48C7B4754E3B860AE;
+			remoteInfo = BeatPulse;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		00B3471432BE2DAE5BF924E1 /* server_schedule.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = server_schedule.json; sourceTree = "<group>"; };
+		0147EA4C65B2BE3C3D636BA2 /* PatternBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternBuilderTests.swift; sourceTree = "<group>"; };
+		01B42783F5A63BDDC94A3D9C /* block_pattern_built.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = block_pattern_built.json; sourceTree = "<group>"; };
+		0CB9ED38507374BA93B5CC14 /* WebSocketTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebSocketTransport.swift; sourceTree = "<group>"; };
+		0E5042E0FCE7011DC6879E3F /* client_sync_pong.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = client_sync_pong.json; sourceTree = "<group>"; };
+		11D065AD037D50D296186467 /* server_sync_pong.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = server_sync_pong.json; sourceTree = "<group>"; };
+		26B6FE1C7225F533566F678B /* config_haptic.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = config_haptic.json; sourceTree = "<group>"; };
+		28008BB3658B6C0EAFA2478E /* BeatPulseApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeatPulseApp.swift; sourceTree = "<group>"; };
+		48C941D69DAF5D025BE39949 /* client_engine_stopped.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = client_engine_stopped.json; sourceTree = "<group>"; };
+		54A616C8E8BBA20F2F5B518D /* server_preflight_pulse.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = server_preflight_pulse.json; sourceTree = "<group>"; };
+		5EAF9B56098D238F0F515560 /* PatternBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternBuilder.swift; sourceTree = "<group>"; };
+		5F956A76DEE6C9D49252E4A4 /* server_sync_ping.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = server_sync_ping.json; sourceTree = "<group>"; };
+		60D269553971A1BA5492A558 /* client_hello.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = client_hello.json; sourceTree = "<group>"; };
+		613350F29658C960E98163CB /* StartRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartRecord.swift; sourceTree = "<group>"; };
+		6B0630ED373C4542B310D9A5 /* HapticClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticClient.swift; sourceTree = "<group>"; };
+		6D257D5050C8D210E16D3160 /* Protocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Protocol.swift; sourceTree = "<group>"; };
+		6E12873B8419A2679995CBFB /* HapticClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticClientTests.swift; sourceTree = "<group>"; };
+		6E547CD13B6F48706DF6CCC7 /* BeatPulse.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BeatPulse.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7B2B3ADE02E729A2C2B747B6 /* client_sync_ping.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = client_sync_ping.json; sourceTree = "<group>"; };
+		7C522BABEE2C8AB535A347BB /* client_arm.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = client_arm.json; sourceTree = "<group>"; };
+		8610E790DB9A2C9A0CB0D84B /* client_fired.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = client_fired.json; sourceTree = "<group>"; };
+		88A764406709A8D801207A1B /* server_block_pattern.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = server_block_pattern.json; sourceTree = "<group>"; };
+		8BEA4CA4A9EB5D0F9723C75A /* server_stop_pattern.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = server_stop_pattern.json; sourceTree = "<group>"; };
+		8C6242C609A356D5072B7598 /* ahap_short.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ahap_short.json; sourceTree = "<group>"; };
+		8E7B2C0AECD2DD77B760D84E /* server_welcome.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = server_welcome.json; sourceTree = "<group>"; };
+		9D81006CEE5972DDC8FAFFF8 /* ahap_short_transient.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ahap_short_transient.json; sourceTree = "<group>"; };
+		A4EACA04858001E95EC0A360 /* BeatPulseTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BeatPulseTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A4FACBE141D61817355F174F /* Config.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Config.swift; sourceTree = "<group>"; };
+		A5F65EBA0A6D3F1EF18B52AA /* HapticEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticEngine.swift; sourceTree = "<group>"; };
+		A6BC22B6C760761E3DB8B59A /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A98339C8304AD503B468276C /* client_pattern_ready.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = client_pattern_ready.json; sourceTree = "<group>"; };
+		B0B423553807B53C7B4BCDC3 /* ProtocolFixtureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolFixtureTests.swift; sourceTree = "<group>"; };
+		B44A2CE82E3368A3298F2163 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		B9F4FDE4D2DB392FD6BE8A15 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		BA89A66E1E2ED367CB56669C /* client_preflight_result.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = client_preflight_result.json; sourceTree = "<group>"; };
+		C05C5174CC0671E94C91EA0D /* client_heartbeat.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = client_heartbeat.json; sourceTree = "<group>"; };
+		CD135A843B8B1D6BDB9536CC /* ahap_short_continuous.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ahap_short_continuous.json; sourceTree = "<group>"; };
+		E57ED57B35F89E749D40F2DB /* EngineBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineBackend.swift; sourceTree = "<group>"; };
+		FFF6B67AA638FC9069A329C1 /* client_pattern_started.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = client_pattern_started.json; sourceTree = "<group>"; };
+		"TEMP_41C26302-47AC-4426-8EA2-CF567903D81A" /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		376F419BD02156139F763566 /* BeatPulseTests */ = {
+			isa = PBXGroup;
+			children = (
+				6E12873B8419A2679995CBFB /* HapticClientTests.swift */,
+				0147EA4C65B2BE3C3D636BA2 /* PatternBuilderTests.swift */,
+				B0B423553807B53C7B4BCDC3 /* ProtocolFixtureTests.swift */,
+				8F0B83B8E467F2E890423BAB /* Fixtures */,
+			);
+			path = BeatPulseTests;
+			sourceTree = "<group>";
+		};
+		7BF11FCE73D4A54C0593388C /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				6E547CD13B6F48706DF6CCC7 /* BeatPulse.app */,
+				A4EACA04858001E95EC0A360 /* BeatPulseTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		8F0B83B8E467F2E890423BAB /* Fixtures */ = {
+			isa = PBXGroup;
+			children = (
+				CD135A843B8B1D6BDB9536CC /* ahap_short_continuous.json */,
+				9D81006CEE5972DDC8FAFFF8 /* ahap_short_transient.json */,
+				8C6242C609A356D5072B7598 /* ahap_short.json */,
+				01B42783F5A63BDDC94A3D9C /* block_pattern_built.json */,
+				7C522BABEE2C8AB535A347BB /* client_arm.json */,
+				48C941D69DAF5D025BE39949 /* client_engine_stopped.json */,
+				8610E790DB9A2C9A0CB0D84B /* client_fired.json */,
+				C05C5174CC0671E94C91EA0D /* client_heartbeat.json */,
+				60D269553971A1BA5492A558 /* client_hello.json */,
+				A98339C8304AD503B468276C /* client_pattern_ready.json */,
+				FFF6B67AA638FC9069A329C1 /* client_pattern_started.json */,
+				BA89A66E1E2ED367CB56669C /* client_preflight_result.json */,
+				7B2B3ADE02E729A2C2B747B6 /* client_sync_ping.json */,
+				0E5042E0FCE7011DC6879E3F /* client_sync_pong.json */,
+				26B6FE1C7225F533566F678B /* config_haptic.json */,
+				88A764406709A8D801207A1B /* server_block_pattern.json */,
+				54A616C8E8BBA20F2F5B518D /* server_preflight_pulse.json */,
+				00B3471432BE2DAE5BF924E1 /* server_schedule.json */,
+				8BEA4CA4A9EB5D0F9723C75A /* server_stop_pattern.json */,
+				5F956A76DEE6C9D49252E4A4 /* server_sync_ping.json */,
+				11D065AD037D50D296186467 /* server_sync_pong.json */,
+				8E7B2C0AECD2DD77B760D84E /* server_welcome.json */,
+			);
+			path = Fixtures;
+			sourceTree = "<group>";
+		};
+		CFBC100630C08C22000CBD35 /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				"TEMP_41C26302-47AC-4426-8EA2-CF567903D81A" /* Signing.xcconfig */,
+			);
+			name = "Recovered References";
+			sourceTree = "<group>";
+		};
+		EE6BB33F9D9683F30376CEDD = {
+			isa = PBXGroup;
+			children = (
+				FCDECE32A555165217224428 /* BeatPulse */,
+				376F419BD02156139F763566 /* BeatPulseTests */,
+				7BF11FCE73D4A54C0593388C /* Products */,
+				CFBC100630C08C22000CBD35 /* Recovered References */,
+			);
+			sourceTree = "<group>";
+		};
+		FCDECE32A555165217224428 /* BeatPulse */ = {
+			isa = PBXGroup;
+			children = (
+				B9F4FDE4D2DB392FD6BE8A15 /* AppModel.swift */,
+				28008BB3658B6C0EAFA2478E /* BeatPulseApp.swift */,
+				A4FACBE141D61817355F174F /* Config.swift */,
+				A6BC22B6C760761E3DB8B59A /* ContentView.swift */,
+				E57ED57B35F89E749D40F2DB /* EngineBackend.swift */,
+				6B0630ED373C4542B310D9A5 /* HapticClient.swift */,
+				A5F65EBA0A6D3F1EF18B52AA /* HapticEngine.swift */,
+				B44A2CE82E3368A3298F2163 /* Info.plist */,
+				5EAF9B56098D238F0F515560 /* PatternBuilder.swift */,
+				6D257D5050C8D210E16D3160 /* Protocol.swift */,
+				613350F29658C960E98163CB /* StartRecord.swift */,
+				0CB9ED38507374BA93B5CC14 /* WebSocketTransport.swift */,
+			);
+			path = BeatPulse;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B17A24F48C7B4754E3B860AE /* BeatPulse */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D78DBF055E016D570CCB7112 /* Build configuration list for PBXNativeTarget "BeatPulse" */;
+			buildPhases = (
+				AD8AB528A0F9167168170EFB /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BeatPulse;
+			packageProductDependencies = (
+			);
+			productName = BeatPulse;
+			productReference = 6E547CD13B6F48706DF6CCC7 /* BeatPulse.app */;
+			productType = "com.apple.product-type.application";
+		};
+		C18FC3C0C6F3C724516B5E92 /* BeatPulseTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1B4A5DE0D51E90D901C3806B /* Build configuration list for PBXNativeTarget "BeatPulseTests" */;
+			buildPhases = (
+				D5868E1930D3FE753E69F4EE /* Sources */,
+				62FB1822BEDE9F6F5D9F59DB /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				6AB597648877A6FB666DB9B7 /* PBXTargetDependency */,
+			);
+			name = BeatPulseTests;
+			packageProductDependencies = (
+			);
+			productName = BeatPulseTests;
+			productReference = A4EACA04858001E95EC0A360 /* BeatPulseTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		6A75AE6A690FD3F391D9BD9E /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2720;
+				TargetAttributes = {
+					B17A24F48C7B4754E3B860AE = {
+						ProvisioningStyle = Automatic;
+					};
+					C18FC3C0C6F3C724516B5E92 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 906B739670BA533A84FA9DE2 /* Build configuration list for PBXProject "BeatPulse" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = EE6BB33F9D9683F30376CEDD;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 7BF11FCE73D4A54C0593388C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B17A24F48C7B4754E3B860AE /* BeatPulse */,
+				C18FC3C0C6F3C724516B5E92 /* BeatPulseTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		62FB1822BEDE9F6F5D9F59DB /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CA52DC17A9E57FF95FE3BD0D /* ahap_short.json in Resources */,
+				46B0C4746A85959F0F2B2800 /* ahap_short_continuous.json in Resources */,
+				19DB8D98F8E59F89CE51D6A5 /* ahap_short_transient.json in Resources */,
+				C23FBB76592E01E0A02E8F0D /* block_pattern_built.json in Resources */,
+				A851BDE3FC10B2CF7D3CD98D /* client_arm.json in Resources */,
+				5A1290426BC3908015971437 /* client_engine_stopped.json in Resources */,
+				D2D5D34DE20126F61830B7B5 /* client_fired.json in Resources */,
+				698306151AD7164F58DD0856 /* client_heartbeat.json in Resources */,
+				B5BA657E722A7775C1CD2252 /* client_hello.json in Resources */,
+				5CAC769B552A5A6BB8A15EB5 /* client_pattern_ready.json in Resources */,
+				1943A5F31DB98164CA3BD37B /* client_pattern_started.json in Resources */,
+				04E48B96B7A1A1FA9A5951E2 /* client_preflight_result.json in Resources */,
+				56A2072A59700D6E3B2E8787 /* client_sync_ping.json in Resources */,
+				FE2F6AADEC169DCC5DEBB66A /* client_sync_pong.json in Resources */,
+				1E9AB800A30B6EDB20E23A72 /* config_haptic.json in Resources */,
+				DC0CDB6BD729B65704112F83 /* server_block_pattern.json in Resources */,
+				986B0240646CA4F4B3686890 /* server_preflight_pulse.json in Resources */,
+				CC14095C4992B59ED861BA62 /* server_schedule.json in Resources */,
+				AAEFD4B55C0F3672B83DA42E /* server_stop_pattern.json in Resources */,
+				D8D1FD5D9A6DAE90999FFFBD /* server_sync_ping.json in Resources */,
+				639143C9957F62F25621CA7B /* server_sync_pong.json in Resources */,
+				45F9646483BF2BC076FAAC34 /* server_welcome.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AD8AB528A0F9167168170EFB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2CDE46B2FEF5426C7365C356 /* AppModel.swift in Sources */,
+				F97AD8E17FE04F38E6B0634D /* BeatPulseApp.swift in Sources */,
+				59F871107A86ABE7B8970225 /* Config.swift in Sources */,
+				8C6620E90165310313E40B6D /* ContentView.swift in Sources */,
+				3960E9AE29574BCAEF2B7981 /* EngineBackend.swift in Sources */,
+				181EB0BDE677F8878D75273D /* HapticClient.swift in Sources */,
+				701A02CCA99CCC148031F7C4 /* HapticEngine.swift in Sources */,
+				3F40D3A155BE206C79BDF644 /* PatternBuilder.swift in Sources */,
+				A92679A04D00BB657F64F2CD /* Protocol.swift in Sources */,
+				A7F89770651B4A5F89E40AB6 /* StartRecord.swift in Sources */,
+				48C8ACE27C873621B1AD086D /* WebSocketTransport.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D5868E1930D3FE753E69F4EE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FC000D314AE5AA16C40FBA7D /* HapticClientTests.swift in Sources */,
+				E39E4B89015E4E91CDC652EB /* PatternBuilderTests.swift in Sources */,
+				0C94FA05F6C208E42593AC46 /* ProtocolFixtureTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		6AB597648877A6FB666DB9B7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B17A24F48C7B4754E3B860AE /* BeatPulse */;
+			targetProxy = 038CDFCC06A8AEAEFC398DF5 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		70D44A6B9F8EEE50FD21F471 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = "TEMP_41C26302-47AC-4426-8EA2-CF567903D81A" /* Signing.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A452444FD94D133D44C9F272 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = se.kth.dt2140g11.beatpulse.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BeatPulse.app/BeatPulse";
+			};
+			name = Release;
+		};
+		AAA747C32967A92B4E88B13F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = se.kth.dt2140g11.beatpulse.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BeatPulse.app/BeatPulse";
+			};
+			name = Debug;
+		};
+		B2A94E4FDD37FABDFD76C117 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = BeatPulse/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = se.kth.dt2140g11.beatpulse;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		C69DE32FFB952E1478ECD2BE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = BeatPulse/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = se.kth.dt2140g11.beatpulse;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		F03DF3E1ED05FF59880620AA /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = "TEMP_41C26302-47AC-4426-8EA2-CF567903D81A" /* Signing.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1B4A5DE0D51E90D901C3806B /* Build configuration list for PBXNativeTarget "BeatPulseTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AAA747C32967A92B4E88B13F /* Debug */,
+				A452444FD94D133D44C9F272 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		906B739670BA533A84FA9DE2 /* Build configuration list for PBXProject "BeatPulse" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				70D44A6B9F8EEE50FD21F471 /* Debug */,
+				F03DF3E1ED05FF59880620AA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D78DBF055E016D570CCB7112 /* Build configuration list for PBXNativeTarget "BeatPulse" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B2A94E4FDD37FABDFD76C117 /* Debug */,
+				C69DE32FFB952E1478ECD2BE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 6A75AE6A690FD3F391D9BD9E /* Project object */;
+}

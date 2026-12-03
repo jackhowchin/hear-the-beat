@@ -1,0 +1,9 @@
+{
+  "type": "pattern_started",
+  "block": "B4",
+  "attempt": 1,
+  "engine_time_s": 810.442,
+  "engine_start_at_s": 812.442,
+  "uptime_ms": 51201.2,
+  "requested_start_ms": 53200
+}

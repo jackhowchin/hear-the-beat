@@ -1,0 +1,10 @@
+# Personal signing settings
+Local.xcconfig
+# Xcode per-user and build output
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+.DS_Store
+# BeatPulse.xcodeproj is committed on purpose: the owner can open it without installing XcodeGen.
+# It is generated from project.yml; after editing project.yml run `xcodegen generate`.

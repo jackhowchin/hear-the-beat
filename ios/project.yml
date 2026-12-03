@@ -1,0 +1,60 @@
+name: BeatPulse
+options:
+  bundleIdPrefix: se.kth.dt2140g11
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Signing.xcconfig
+  Release: Signing.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  BeatPulse:
+    type: application
+    platform: iOS
+    sources:
+      - BeatPulse
+    info:
+      path: BeatPulse/Info.plist
+      properties:
+        CFBundleDisplayName: BeatPulse
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIRequiredDeviceCapabilities:
+          - arm64
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        NSLocalNetworkUsageDescription: BeatPulse connects to the study laptop on the local network to receive the haptic beat pattern.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: se.kth.dt2140g11.beatpulse
+        TARGETED_DEVICE_FAMILY: "1"
+  BeatPulseTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - BeatPulseTests
+    dependencies:
+      - target: BeatPulse
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: se.kth.dt2140g11.beatpulse.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  BeatPulse:
+    build:
+      targets:
+        BeatPulse: all
+    test:
+      targets:
+        - BeatPulseTests

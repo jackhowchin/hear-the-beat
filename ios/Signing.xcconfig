@@ -1,0 +1,3 @@
+// Committed. Pulls in your personal signing settings if the file exists.
+// Copy Local.xcconfig.example to Local.xcconfig and fill in your Team ID.
+#include? "Local.xcconfig"

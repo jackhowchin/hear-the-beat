@@ -1,0 +1,6 @@
+{
+  "type": "engine_stopped",
+  "reason": "audioSessionInterrupted",
+  "block": "B4",
+  "attempt": 1
+}
