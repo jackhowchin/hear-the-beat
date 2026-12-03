@@ -24,4 +24,4 @@ Rules:
   Add a line to `docs/03_ai_use_log.md` for each substantial AI-assisted change.
 - End every task report with a "Not checked" line.
 
-Commands (filled in by the scaffold): `npm run check` (typecheck and tests), `npm run session`.
+Commands: `npm run check` (typecheck and tests, the gate), `npm run typecheck`, `npm run test`, `npm run dev` (Vite), `npm run session` (the rig server), `npx tsx tools/validate-session/cli.ts <folder>` (the validator); how to run a session: `docs/05_how_to_run.md`. Contracts: `docs/contracts.md`, code in `src/shared/`; fakes in `src/fakes/`.

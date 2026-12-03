@@ -1,10 +1,14 @@
-# Engineering plan (v2, 2026-11-30)
+# Engineering plan (v3, 2026-12-02)
+
+v3 (2 Dec): the iPhone is the first-choice haptic client (native Swift app BeatPulse, one pattern per
+block started once, section 5b). The Android web page is a backup only. No teacher feedback arrived,
+so the pre-study is unchanged.
 
 Status: ready to implement from Wednesday 2026-12-02; the day-by-day launch sheet is in
 [04_wednesday_runbook.md](04_wednesday_runbook.md). v1 folded in an independent design review of v0
 (timing model rewritten, Thursday redefined, contract gaps closed). v2 adds the owner's decisions:
 Thursday tiers agreed, gray-box three.js game, audio hardware, data folder inside the repo, and a
-phone-agnostic haptic client (Android by default, iPhone possible). Claims marked
+phone-agnostic haptic client (superseded by v3: iPhone first, Android as a backup). Claims marked
 **[verify]** are assumptions that a spike in section 10 must confirm or kill. What is settled and what
 needs a human is in [02_decisions.md](02_decisions.md).
 
@@ -77,7 +81,7 @@ network and the physical spikes (section 10), so those start first.
                        │   beat schedule chunks + clock sync (ws, router)  │ operator page (own device)
                        └───────────────────────────┬──────────────────┴────┘
                                                    ▼
-                                       Android phone page (Vibration API)
+                                       iPhone app BeatPulse (Core Haptics)
 ```
 
 Four programs, one repo:
@@ -86,7 +90,7 @@ Four programs, one repo:
 |---|---|---|
 | **App** (`src/app`) | Laptop, Chrome, one full-screen tab | Game, head tracking, audio engine (click, masking, mic recording), session state machine, logger client |
 | **Server** (`src/server`) | Laptop, Node | Serves the app, the phone page and the operator page, WebSocket hub, clock-sync responder, writes the session folder, validator |
-| **Haptic client** (`src/phone`) | The phone: an Android Chrome page by default, an iPhone script or app as the alternative (section 5b) | Tap-to-arm, clock sync, receives schedule chunks, fires vibration on time, reports ARMED or NOT ARMED, swallows touches |
+| **Haptic client** (`ios/`, backup `src/phone`) | The phone: the BeatPulse iPhone app (section 5b); an Android Chrome page only as a backup | Clock sync, receives one pattern per block, starts it on time, reports the start, ARMED and engine state, preflight pulse |
 | **Operator page** (`src/operator`) | Operator's own phone or laptop | Block controls, status (phone armed, mic level, block state), notes. Never on the participant's screen |
 
 Stack: TypeScript, Vite, vitest, Node 24 with `ws`, **three.js** for the game view (gray-box, see
@@ -108,7 +112,7 @@ metronome-like beat, not music.
 
 What Jack the musician can still do cheaply: choose or record the click **sound**. It needs an
 **abrupt onset** (1 to 5 ms attack, any decay, roughly 30 to 60 ms long) so the onset time is
-unambiguous, and it must not be fatiguing over 3 minutes. Also the masking noise colour. About 20
+unambiguous, and it must not be fatiguing over a block (60 s since 3 Dec, 3 min in the original plan). Also the masking noise colour. About 20
 minutes, no architecture change. Making real music or a song is out of scope (see the pre-study's
 "We will not" list and the scope note in the decisions log).
 
@@ -130,7 +134,7 @@ sample clock with no browser latency estimate in between.
 
 **One audio device for mic and headphones.** Mic input and headphone output must sit on the **same
 physical device**, so one crystal drives both. Separate input and output devices can drift several ms
-over a 3 minute block and Chrome bridges them with resampling. Hardware on hand: closed-back wired
+over a block (60 s since 3 Dec, 3 min in the original plan) and Chrome bridges them with resampling. Hardware on hand: closed-back wired
 headphones, a Focusrite Scarlett interface, and the MacBook's built-in mic. Options, in order of
 preference:
 
@@ -155,7 +159,8 @@ resets `performance.now`). Every block start is an **attempt** (a redo gives att
 shell picks `T0` for a block as master "now + 2 s" and each channel converts it with its logged
 mapping. Nobody else picks T0.
 
-**Haptic path.** Phone and laptop clocks differ and drift against each other (several ms per 3
+**Haptic path.** (The iPhone path in section 5b sends one pattern per block and starts it once; the
+rest of this paragraph is the Android backup design.) Phone and laptop clocks differ and drift against each other (several ms per 3
 minutes). NTP-style ping-pong over the WebSocket gives an offset (min-RTT filtered), re-estimated
 about once per second; every probe is logged. The laptop sends the schedule in **rolling chunks**
 (next 8 beats, every few seconds) translated with the current offset, so drift is re-targeted, not
@@ -207,7 +212,7 @@ inter-clap-interval CV. Mean asynchrony needs the calibration spread stated alon
   Network Access rules are changing (prompt shipped in Chrome 142, WebSocket gating planned from about
   Chrome 147). A laptop-hosted plain-http page talking to the same LAN is not gated by the documented
   rule, but never host the phone page on a public origin.
-- `navigator.vibrate` needs **sticky user activation**: after any page load nothing vibrates until
+- (Android backup only) `navigator.vibrate` needs **sticky user activation**: after any page load nothing vibrates until
   someone taps. The phone page has a **tap-to-arm** step and reports ARMED or NOT ARMED to the operator.
 - Wake Lock and DeviceMotion need a secure context and a plain-http LAN page is not one. v1 does not
   rely on either: maximum screen timeout, battery saver off, pinned screen, and the accelerometer is
@@ -223,55 +228,98 @@ inter-clap-interval CV. Mean asynchrony needs the calibration spread stated alon
   height, mic there too. The validator reports `face_lost` time per block, and the pilot compares it
   between game-alone and combined blocks, because raised hands would otherwise read as dual-task cost.
 
-## 5b. The haptic client: Android by default, iPhone possible
+## 5b. The haptic client: iPhone first (v3, 2026-12-02)
 
-The server talks to the phone through one small protocol, so the phone hardware can change without
-touching the rest of the system. The pre-study names an Android phone and the Vibration API, so
-Android is the default and the zero-build path.
+Decision T8: the haptic cue comes from an **iPhone running a small native Swift app, BeatPulse** (folder
+`ios/`), built with Core Haptics and installed from Xcode with a free Apple ID, never through the App
+Store. The Android web page described in section 5 is a **backup only**, built only if the iPhone
+spike (S1-iOS) fails. A web page cannot vibrate an iPhone (Safari and every iOS browser use WebKit,
+which has no Vibration API), which is why the iPhone needs its own app.
 
-**Protocol** (JSON over WebSocket; plain TCP JSON lines only if an iOS script cannot speak WebSocket):
+**Design: one pattern per block, started once.** The laptop builds the block's pattern from the same
+beat schedule the click uses: an AHAP-style dictionary (Core Haptics' own JSON pattern format) of
+about 80 `HapticContinuous` events (60 s block since 3 Dec; 240 at the original 180 s) of 400 ms (the shape is a config value, see decision T11; the short
+transient and 60 ms shapes were too weak through the belt) with times in seconds relative
+to the block start. It sends it in one message before the block. The app turns it into a
+`CHHapticPattern`, makes one player and starts it with one `start(atTime:)` call. After the start,
+beat-to-beat timing sits on the haptic engine's own clock, so Wi-Fi jitter between beats does not
+exist. There are no rolling chunks. One `HapticContinuous` event is capped at 30 s by Core Haptics, so
+a long continuous event is never used.
+
+**Start alignment.** The phone cannot know laptop time, and the start offset would otherwise differ
+from block to block (that would not cancel in the dual-task cost). The master clock is the app tab's
+`performance.now()`, so the **tab** is the protocol server: the Node hub only relays haptic frames
+between phone and tab and never writes events. Before each block the tab and the phone run the
+NTP-style ping-pong from section 5 (monotonic phone clock, `ProcessInfo.systemUptime`, min-RTT
+filter), then the session shell picks T0. The tab sends `start_at_client_ms` = T0 converted to the
+phone's clock **minus** the calibrated pre-advance (a late motor must start earlier). The app
+converts it to engine time (it samples `engine.currentTime` and uptime together), calls
+`start(atTime:)` right after building the player and reports `pattern_started` at once. If the lead
+is below a minimum it answers `late` and the block is aborted, not started badly.
+
+**What is and is not logged.** Core Haptics has no per-event callback, so there is no per-beat
+`fired` time on iOS. The block record is the start record plus the nominal beats; the real onsets are
+measured acoustically by the section 5 calibration. `vibrate_fired` in the event vocabulary becomes
+one `haptic_pattern_started` event per block for iOS (the Android backup would still log per beat).
+
+**Drift.** The engine clock and the laptop audio clock can drift apart over a block (60 s since 3 Dec, 3 min in the original plan). Spike S5-iOS
+measures the first 10 versus the last 10 onsets. If the drift exceeds 2 ms, the event times are
+stretched by the measured ratio (one config constant, `haptic_time_scale`) and the calibration
+re-run.
+
+**Engine lifecycle.** `playsHapticsOnly = true`, `isAutoShutdownEnabled = false`, `stoppedHandler` and
+`resetHandler` restart the engine and report `engine_stopped {reason}` to the server. A block whose
+engine stopped mid-block is flagged invalid by the validator.
+
+**Keeping the phone clean during a session** (checked against Apple documentation and forum reports,
+not yet on our hardware):
+
+- Foreground app, Auto-Lock set to Never, `isIdleTimerDisabled = true`.
+- **Guided Access with Touch turned off**, so the belt cannot tap the screen (the iPhone equivalent of
+  the Android touch overlay).
+- Settings > Accessibility > Touch > Vibration must be **on**. When it is off Core Haptics is silent
+  without an error and nothing in code can detect it. So every haptic block is preceded by a
+  **preflight pulse** and the operator asks "can you feel this?".
+- Do Not Disturb or a Focus on; notifications off. Airplane mode with Wi-Fi turned back on
+  **[verify that Wi-Fi stays joined after a restart]**.
+- Local Network permission granted once, in the foreground, at setup. The app declares
+  `NSLocalNetworkUsageDescription` and `NSAllowsLocalNetworking` (plain `ws://` to the laptop's LAN
+  address). If `URLSessionWebSocketTask` shows timing trouble, switch to `NWConnection`.
+- An iPhone Personal Hotspot probably blocks client-to-client traffic on iOS 18 and later
+  (unverified), so it cannot be the network. The room Wi-Fi test (decision D7) or a travel router
+  decides.
+
+**Distribution.** Xcode 26 with a free Apple ID; the Mac needs Developer Mode switched on on the
+phone (Settings > Privacy & Security). A free-account build and its profile expire after 7 days and
+are renewed by running the app from Xcode again. Install the final build on freeze day (Mon 7 Dec),
+which covers the sessions of 9 to 11 Dec. `ios/Local.xcconfig` holds the team ID and is git-ignored.
+
+**Protocol** (JSON over WebSocket; the same hub serves any client):
 
 | Direction | Message | Meaning |
 |---|---|---|
-| client to server | `hello {client, ua, version}` with `client` one of `android-web`, `ios-script`, `ios-native` | Identify and log the device |
-| client to server | `arm {armed}` | Tap-to-arm done, or app in the foreground and ready |
-| both | `sync_ping` and `sync_pong` with timestamps | Clock offset estimation, about once per second |
-| server to client | `schedule {block, attempt, beats: [{k, t_client_ms}]}` | Rolling chunk of beat times already translated to the client's clock, pre-advance applied |
-| client to server | `fired {block, k, t_client_ms}` | Time the vibrate call was actually made |
+| client to server | `hello {client, model, os, app_version}` with `client` one of `ios-native`, `android-web` | Identify and log the device (exact iPhone model goes into `session.json`) |
+| client to server | `arm {armed}` | iOS: engine running, app in the foreground, ready. Android: tap-to-arm done |
+| both | `sync_ping` and `sync_pong` with timestamps | Clock offset estimation (min-RTT filtered), run before every block and about once per second inside a block |
+| server to client | `block_pattern {block, attempt, ahap, start_at_client_ms}` | The whole block's pattern and when to start it, in the client's clock, pre-advance applied |
+| client to server | `pattern_started {block, attempt, engine_time_s, uptime_ms, requested_start_ms}` | The record of the one start call |
+| client to server | `engine_stopped {reason}` | The haptic engine stopped; the block is invalid |
 | client to server | heartbeat | Loss detection, `phone_lost` after a gap |
+| server to client | `schedule {block, attempt, beats}` | **Android backup only**: rolling chunk of beat times |
+| client to server | `fired {block, k, t_client_ms}` | **Android backup only**: per-beat fire time |
 
-**Android (default).** A web page using `navigator.vibrate`, with the platform rules in section 5.
+**Evidence status.** Researched 2026-12-02 from Apple documentation, forum reports and app-store
+listings, nothing run on hardware yet. No published figure exists for Taptic Engine onset latency or
+jitter, and Apple does not state outright that a future `start(atTime:)` time is honoured, so both
+are measured in S1-iOS and S2. Existing iPhone apps (Haptics Explorer, Haptics Simulator, Haptic
+Feedback Tryout, HapticSync, TACT) have no network or remote trigger and cannot be the receiver; they
+are useful as manual feel tests (load a pattern, loop it, strap the phone on). Pythonista and Pyto
+could reach Core Haptics through an Objective-C bridge, but no working example exists and Xcode is
+already installed, so they are not used.
 
-**iPhone.** A web page cannot vibrate an iPhone: Safari and every iOS browser use WebKit, which does
-not implement the Vibration API ([W3C implementation report](https://w3c.github.io/vibration/reports/implementation.html),
-[caniuse](https://caniuse.com/mdn-api_navigator_vibrate)). Researched 2026-11-30 from secondhand
-sources, nothing tested on hardware:
-
-- **Script-runner app** (Pythonista or Pyto): Python scripts can call iOS haptics through an
-  Objective-C bridge (`objc_util` or Rubicon-ObjC), for example `UIImpactFeedbackGenerator` with
-  `prepare()` then `impactOccurred()`, and Python has sockets, so a client of about 30 lines is
-  plausible. **Not confirmed end to end:** no source shows a socket client plus haptics in these apps.
-  Known risks: an impact generator gives a short tap, not the sustained strong pattern the pre-study
-  specifies (Core Haptics can do continuous events but is harder to reach from a script); one popular
-  forum recipe uses a private API that may break on newer iOS; iOS suspends background apps, so the
-  script must stay in the foreground with the screen unlocked.
-- **Small native iOS app** (Swift, Core Haptics): the most capable option, needs Xcode and signing
-  (builds from a free Apple ID expire after 7 days) and is about one extra lane. Not verified here.
-- **Ready-made receiver app:** none found. The Core Haptics tools that turned up (for example Haptrix,
-  Haptics Simulator) are authoring and test tools, not network receivers.
-- **Safari checkbox-switch haptic trick:** fires only on a direct tap, cannot be scheduled. Not usable.
-- **iPhone as the network:** an iPhone Personal Hotspot probably blocks client-to-client IPv4 traffic
-  on iOS 18 and later (developer forum thread relaying Apple feedback, unverified), so it cannot be the
-  router either.
-
-An iPhone's Taptic Engine is a different actuator from a typical Android motor. If an iPhone is used
-the report names the exact model and does not say "phone vibration motor" generically.
-
-**Decision rule, Wednesday morning.** A teammate or VIC Studio has an Android: branch A, build the
-Android page and run spike S1. Only iPhones: run spike S1-iOS first (about an hour, throwaway). If it
-passes, build the iOS client against the same protocol; if it fails, borrow or buy an Android or take
-the native-app lane. Recommendation: get an Android; every other path is extra scope. Use **one
-dedicated phone for all 16 participants** either way, so the motor is identical across participants.
+The report names the exact iPhone model and iOS version and does not say "phone vibration motor"
+generically: a Taptic Engine is a different actuator from a typical Android motor. Use **one
+dedicated phone for all 16 participants** so the motor is identical across participants.
 
 ## 6. Data contract (what Jan and the analysis will read)
 
@@ -297,7 +345,7 @@ P07_2026-12-09T13-02/
 `events.ndjson` line shape (every line):
 
 ```json
-{"seq": 4821, "run": "r2", "t": 123456.78, "src": "game", "ev": "collision", "block": "B4", "attempt": 1, "d": {"lane": 1, "obstacle": 17, "t_sim_ms": 61204}}
+{"seq": 4821, "run": "r2", "t": 123456.78, "src": "game", "ev": "collision", "block": "B4", "attempt": 1, "t_sim_ms": 61204, "d": {"lane": 1, "obstacle": 17}}
 ```
 
 `seq` is per run; the client keeps a queue and the server acknowledges, so a dropped socket resends
@@ -308,7 +356,7 @@ Event vocabulary (initial, owned by `src/shared/events.ts`):
 | src | ev | data |
 |---|---|---|
 | sys | `run_start`, `session_start`, `session_end`, `block_start`, `block_end`, `block_abort`, `config_snapshot` | run id, block id, attempt, seed, T0 |
-| audio | `beat_scheduled`, `clock_audio`, `mic_chunk` | k, ctx frame, mapped master ms, chunk index and first frame |
+| audio | `beat_scheduled`, `clock_audio` | k, ctx frame, mapped master ms (`clock_audio` about once per second). No per-chunk event: the PCM frame header carries chunk index and first frame |
 | phone | `phone_connected`, `phone_armed`, `clock_sync`, `vibrate_fired`, `phone_lost` | offset, rtt, drift estimate, phone-reported fire time |
 | head | `tilt_left`, `tilt_right`, `neutral_set`, `face_lost`, `face_found` | roll at emit, dwell |
 | game | `obstacle_spawn`, `obstacle_passed`, `collision`, `lane_change`, `score` | id, lane, `requires_change`, score |
@@ -318,7 +366,7 @@ The raw roll stream is why the 5 percent missed-or-false tilt check can be re-ru
 thresholds against the hand-labelled video.
 
 Validator (`tools/validate-session`) checks at least: expected blocks present and complete, using the
-last complete attempt per block; timestamps monotonic **per run**; beat count equals the plan; WAV
+last complete attempt per block; timestamps monotonic **per run and source** (and no event more than `validation.eventBackdateMaxMs` behind the latest of its run, because sources reach the logger with different latencies); beat count equals the plan; WAV
 length matches block duration within tolerance; no clock-sync gap above a threshold; no `phone_lost`
 or `NOT ARMED` in a haptic block; head stream rate above a floor and `face_lost` share reported;
 forms complete; config snapshot and hardware names present; no beat-locked peaks in the cue-only segment.
@@ -341,7 +389,7 @@ State machine (pure, tested): `setup → preflight → instructions → practice
 - **Always on**: masking noise in the headphones and the phone worn in every block, so baselines share
   the sensory environment of the combined blocks (decisions A5).
 - **Clap-alone screen**: a neutral static screen, no visual rhythm cue, no clap feedback of any kind.
-- **Sync clap**: each block starts with one marked clap, visible in the video and in the mic WAV.
+- **Sync clap**: one marked clap per session, in the first practice round (changed 3 Dec, decision T14; it was one per block), visible in the video and in the mic WAV.
 - **Resume**: login supports "resume P07 at block N"; a redo makes attempt 2; analysis uses the last
   complete attempt.
 - **Operator page** (separate device, minimal): next, pause, abort, redo, note; status for phone
@@ -385,7 +433,7 @@ honours and a "not checked" line in its report.
 | **M2 Audio** | beat schedule generator, click engine, masking noise, mic recorder (worklet, raw PCM, processing off), WAV writer, calibration runner and onset detector | Unit tests for schedule and WAV; in browser: 3 min recording without dropped chunks, calibration prints median, SD and drift |
 | **M3 Head tracking** | MediaPipe wrapper (self-hosted), roll estimate, neutral calibration, pure tilt detector, key dispatch, raw roll stream | Detector tests on synthetic traces (clean tilts, bobs, drift, dropouts); live: scripted 40 tilts and 40 bobs counted |
 | **M4 Game** | pure sim, generator with required-change rate, gray-box three.js view (ball, lanes, boxes that turn red on hit, hit counter), input | Golden determinism test; never a game over; constant speed; stable 60 fps in the integrated rig |
-| **M5 Haptic client** | the protocol in section 5b, the Android page (tap-to-arm, overlay, ARMED state, spin-wait firing), server-side clock-sync estimator and rolling schedule chunks; iOS client only if branch B is chosen | Estimator tests with simulated jitter and drift; on the real phone: 3 min at the real IOI, acoustically measured onset SD |
+| **M5 Haptic client** | the protocol in section 5b; the BeatPulse iPhone app in `ios/` (stage 1 self-test, then network, clock sync, `block_pattern` start, preflight pulse); server-side clock-sync estimator and block pattern sender; the Android page only if the iPhone spike fails | Estimator tests with simulated jitter and drift; pattern builder tests; on the real phone: 3 min at the real IOI, the pattern starts when requested, acoustically measured onset SD |
 | **M6 Session shell** | state machine, planner with override, screens, resume, form (ported thesis component), minimal operator page | Planner tests (balanced for participants 1 to 16, override logged); a scripted run through all blocks against the stubs produces a valid folder |
 | **M7 Analysis starter** (Jan leads, after the contract lands) | `analysis/`: clap detector (high-pass), onset-fraction detector for calibration, DTW per the frozen spec, tilt re-detector from raw roll, CSV export, synthetic session generator | Runs on synthetic and pilot data; detector recall and precision against hand counts reported |
 
@@ -406,7 +454,7 @@ Spikes are throwaway code that answers one question. Run before building on the 
 | S4 | Can head roll be turned into reliable left/right events while clapping? | 30 fps roll, 40 scripted tilts, 40 bobs, real clapping at chest height, with and without glasses | At least 95 percent of tilts caught, zero bobs counted, at least 25 fps, face-lost share reported |
 | S5 | Drift and jitter of the audio chain on the actual sound card | Calibration at full block length, first 10 versus last 10 onsets | Drift at most 2 ms over the block |
 | S6 | Does everything running together hold up? | Game plus tracking plus audio plus mic plus WebSocket for 3 min | 60 fps game, no audio underruns, tracker at least 25 fps, no clock gaps |
-| S1-iOS | Only if no Android is available: can an iPhone script-runner app (Pythonista or Pyto) receive scheduled messages over the network and fire a strong enough haptic on time while foreground? | Throwaway script, one hour: socket client, `UIImpactFeedbackGenerator` or Core Haptics through the bridge, 3 min at the real IOI, acoustic onset measurement, felt through the belt | Every pulse fires, felt clearly through the belt, onset SD at or below about 10 ms, screen stays unlocked. If it fails: native app lane or an Android |
+| S1-iOS | Does the BeatPulse self-test play 240 strong pulses at 750 ms from one start call on the real iPhone? | Run the app from Xcode, phone on the belt and on a table beside the laptop mic, 3 min at the real IOI, compare the logged nominal beats with the acoustic onsets | Every pulse felt clearly through the belt, onset SD at or below about 10 ms, drift at most 2 ms, screen stays on. If it fails: try other pulse styles, then an Android backup |
 
 S1 and S2 are the most likely to change the design and are on the critical path. **Jack needs to run
 the physical parts of S1, S2, S3 and S5 himself** with the phone in the room; agents build the probes.
@@ -457,8 +505,8 @@ frame-anchored WAV, the acoustic calibration, the validator, the haptic channel,
 - **Golden determinism test** for the game and the beat schedule.
 - **Validator** run on every session folder, including a deliberately broken folder it must reject.
 - **External checks, not just our own tests:** hand count of claps and tilts from video against the
-  detectors, the acoustic calibration against the logged schedule, a stopwatch check that a 3 minute
-  block lasts 3 minutes, the cue-only segment, calibration test-retest.
+  detectors, the acoustic calibration against the logged schedule, a stopwatch check that a 60 s
+  block lasts 60 s (3 min in the original plan), the cue-only segment, calibration test-retest.
 - **Later:** synthetic session generator so analysis can be built before real data exists, and a
   headless dry run in CI.
 
