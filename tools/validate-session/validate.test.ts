@@ -1,0 +1,377 @@
+/**
+ * The validator must PASS a good session and FAIL deliberately broken ones with the named problem. The good
+ * folder is recorded once through the real server and client, then copied and damaged per test.
+ */
+import { spawnSync } from "node:child_process";
+import { promises as fsp } from "node:fs";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { startRigServer, type RigServer } from "../../src/server/server";
+import { TEST_CFG, TEST_SAMPLE_RATE } from "../../src/server/test-support/cfg";
+import { blockSpec, cueOnlySpec, mkTmpRoot, openFakeApp, recordSegment, startFakeSession } from "../../src/server/test-support/fixture";
+import { encodeWav, parseWavHeader } from "../../src/shared/wav";
+import { formatReport, parseCsv, validateSession, type ValidationReport } from "./validate";
+
+let root: string;
+let server: RigServer;
+let good: string;
+let work: string;
+let n = 0;
+
+const repoRoot = path.resolve(import.meta.dirname, "../..");
+const answers = { rating_follow_beat: 5, rating_cue_intuitive: 6, rating_distraction: 2, tlx_mental: 40, tlx_physical: 20, tlx_temporal: 30, tlx_performance: 70, tlx_effort: 45, tlx_frustration: 15 };
+
+beforeAll(async () => {
+  root = await mkTmpRoot("rig-validate-");
+  work = path.join(root, "work");
+  await fsp.mkdir(work);
+  server = await startRigServer({ cfg: TEST_CFG, rootDir: root, port: 0, host: "127.0.0.1", vite: false, log: () => undefined });
+  const app = await openFakeApp(`ws://127.0.0.1:${server.port}${TEST_CFG.network.wsPath}`, 7, "2026-12-09T13-02");
+  await startFakeSession(app, 7);
+  for (const id of ["B1", "B2", "B3", "B4", "B5"] as const) await recordSegment(app, { spec: blockSpec(id), attempt: 1 });
+  await recordSegment(app, { spec: cueOnlySpec("aud"), attempt: 1 });
+  await recordSegment(app, { spec: cueOnlySpec("hap"), attempt: 1 });
+  await app.client.putDoc({ kind: "form_row", form: "end", segment: null, attempt: null, answers: { preferred_modality: "aud", preference_reason: "the click was clearer, but I liked the buzz" } });
+  await app.client.flush();
+  app.client.dispose();
+  good = path.join(root, "data", (await fsp.readdir(path.join(root, "data")))[0]!);
+}, 60_000);
+
+afterAll(async () => {
+  await server.close();
+  await fsp.rm(root, { recursive: true, force: true });
+});
+
+async function copyGood(): Promise<string> {
+  const dest = path.join(work, `s${n++}`);
+  await fsp.cp(good, dest, { recursive: true });
+  return dest;
+}
+async function editEvents(dir: string, fn: (lines: any[]) => any[]): Promise<void> {
+  const p = path.join(dir, "events.ndjson");
+  const lines = (await fsp.readFile(p, "utf8")).trimEnd().split("\n").map((l) => JSON.parse(l));
+  await fsp.writeFile(p, fn(lines).map((l) => JSON.stringify(l)).join("\n") + "\n");
+}
+const codes = (r: ValidationReport): string[] => r.problems.map((p) => `${p.cls}:${p.code}`);
+const expectFails = (r: ValidationReport, code: string): void => expect(codes(r), formatReport(r)).toContain(code);
+const blockFile = (dir: string, name: string): string => path.join(dir, "blocks", name);
+
+describe("a good session", () => {
+  it("passes in full mode and reports every segment", async () => {
+    const r = await validateSession(good);
+    expect(r.ok, formatReport(r)).toBe(true);
+    expect(r.blocks.map((b) => b.segment)).toEqual(["B1", "B2", "B3", "B4", "B5", "CO_aud", "CO_hap"]);
+    expect(r.blocks.find((b) => b.segment === "B1")!.face_lost_share).toBeGreaterThan(0);
+    expect(r.blocks.find((b) => b.segment === "CO_aud")!.cue_only_flagged_share).toBe(0);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it("the CLI exits 0, names the result, and writes derived/validation.json", async () => {
+    const dir = await copyGood();
+    const run = spawnSync(process.execPath, ["--import", "tsx", "tools/validate-session/cli.ts", dir], { cwd: repoRoot, encoding: "utf8" });
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain("PASS");
+    expect(JSON.parse(await fsp.readFile(path.join(dir, "derived", "validation.json"), "utf8")).ok).toBe(true);
+  });
+
+  it("uses the last COMPLETE attempt: a later aborted redo does not replace a complete block", async () => {
+    const root2 = await mkTmpRoot("rig-validate2-");
+    const s2 = await startRigServer({ cfg: TEST_CFG, rootDir: root2, port: 0, host: "127.0.0.1", vite: false, log: () => undefined });
+    try {
+      const app = await openFakeApp(`ws://127.0.0.1:${s2.port}${TEST_CFG.network.wsPath}`, 7, "2026-12-09T13-02");
+      await startFakeSession(app, 7);
+      await recordSegment(app, { spec: blockSpec("B2"), attempt: 1 });
+      await recordSegment(app, { spec: blockSpec("B2"), attempt: 2, abortAfterChunks: 5 });
+      await app.client.flush();
+      app.client.dispose();
+      const dir = path.join(root2, "data", (await fsp.readdir(path.join(root2, "data")))[0]!);
+      const r = await validateSession(dir, { blocks: ["B2"] });
+      expect(r.ok, formatReport(r)).toBe(true);
+      expect(r.blocks[0]).toMatchObject({ segment: "B2", attempt: 1, attempts_seen: [1, 2] });
+    } finally {
+      await s2.close();
+      await fsp.rm(root2, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("deliberately broken folders fail with the named problem", () => {
+  it("MISSING: a missing block (and the CLI exits 1)", async () => {
+    const dir = await copyGood();
+    for (const f of await fsp.readdir(path.join(dir, "blocks"))) if (f.startsWith("B3_")) await fsp.rm(blockFile(dir, f));
+    expectFails(await validateSession(dir), "MISSING:BLOCK_MISSING");
+    const run = spawnSync(process.execPath, ["--import", "tsx", "tools/validate-session/cli.ts", dir, "--no-write"], { cwd: repoRoot, encoding: "utf8" });
+    expect(run.status).toBe(1);
+    expect(run.stdout).toContain("FAIL");
+    expect(run.stdout).toContain("MISSING BLOCK_MISSING");
+  });
+
+  it("MISSING: a missing wav, beats file, calibration.json, forms.csv, config snapshot and hardware name", async () => {
+    const dir = await copyGood();
+    await fsp.rm(blockFile(dir, "B2_clap_alone_aud.wav"));
+    await fsp.rm(blockFile(dir, "B3_beats.csv"));
+    await fsp.rm(path.join(dir, "calibration.json"));
+    await fsp.rm(path.join(dir, "forms.csv"));
+    const s = JSON.parse(await fsp.readFile(path.join(dir, "session.json"), "utf8"));
+    delete s.config;
+    s.hardware.mic = "";
+    await fsp.writeFile(path.join(dir, "session.json"), JSON.stringify(s));
+    const r = await validateSession(dir);
+    for (const c of ["MISSING:WAV_MISSING", "MISSING:BEATS_MISSING", "MISSING:FILE_MISSING", "MISSING:CONFIG_SNAPSHOT", "MISSING:HARDWARE_NAME"]) expectFails(r, c);
+  });
+
+  it("INTEGRITY: time that goes backwards inside one run", async () => {
+    const dir = await copyGood();
+    await editEvents(dir, (l) => l.map((e, i) => (i === 30 ? { ...e, t: e.t - 100_000 } : e)));
+    expectFails(await validateSession(dir), "INTEGRITY:NON_MONOTONIC_TIME");
+  });
+
+  it("time may be a little back-dated across sources (a game event is logged a frame late), but not within one source and not by much", async () => {
+    // find two neighbours from different sources and put the later one 10 ms before the earlier one: allowed
+    const dirOk = await copyGood();
+    await editEvents(dirOk, (l) => {
+      const i = l.findIndex((e, k) => k > 0 && e.src !== l[k - 1].src && e.t - l[k - 1].t >= 0);
+      l[i] = { ...l[i], t: l[i - 1].t - 10 };
+      return l;
+    });
+    expect(codes(await validateSession(dirOk))).not.toContain("INTEGRITY:NON_MONOTONIC_TIME");
+    // the same step back inside one source is refused
+    const dirSame = await copyGood();
+    await editEvents(dirSame, (l) => {
+      const i = l.findIndex((e, k) => k > 0 && l.slice(0, k).some((p) => p.src === e.src && p.t > 0) && e.src === "audio");
+      const prev = [...l.slice(0, i)].reverse().find((p) => p.src === l[i].src)!;
+      l[i] = { ...l[i], t: prev.t - 10 };
+      return l;
+    });
+    expectFails(await validateSession(dirSame), "INTEGRITY:NON_MONOTONIC_TIME");
+    // a back-date beyond validation.eventBackdateMaxMs in another source is refused too
+    const dirFar = await copyGood();
+    await editEvents(dirFar, (l) => {
+      const i = l.findIndex((e, k) => k > 0 && e.src !== l[k - 1].src && e.t - l[k - 1].t >= 0 && !l.slice(0, k).some((p) => p.src === e.src));
+      l[i] = { ...l[i], t: l[i - 1].t - 5000 };
+      return l;
+    });
+    expectFails(await validateSession(dirFar), "INTEGRITY:NON_MONOTONIC_TIME");
+  });
+
+  it("INVALID: a short wav with a correct header, INTEGRITY: a cut-off wav, an unfinalized header", async () => {
+    const dir = await copyGood();
+    const orig = await fsp.readFile(blockFile(dir, "B2_clap_alone_aud.wav"));
+    const p = parseWavHeader(orig);
+    await fsp.writeFile(blockFile(dir, "B2_clap_alone_aud.wav"), encodeWav(p, orig.subarray(44, 44 + p.declaredDataBytes / 2)));
+    const short = await validateSession(dir);
+    expectFails(short, "INVALID:WAV_LENGTH");
+    expect(short.problems.find((x) => x.code === "WAV_LENGTH")!.message).toMatch(/short/);
+    await fsp.writeFile(blockFile(dir, "B3_clap_alone_hap.wav"), orig.subarray(0, 44 + 1000)); // header still claims the full length
+    await fsp.writeFile(blockFile(dir, "B4_combined_aud.wav"), Buffer.concat([orig.subarray(0, 40), Buffer.alloc(4), orig.subarray(44)])); // data size 0
+    const r = await validateSession(dir);
+    expectFails(r, "INTEGRITY:WAV_SIZE_MISMATCH");
+    expectFails(r, "INTEGRITY:WAV_UNFINALIZED");
+  });
+
+  it("LINK: phone_lost, engine_stopped and NOT ARMED in a haptic block", async () => {
+    const dir = await copyGood();
+    let hit = 0;
+    await editEvents(dir, (l) =>
+      l.map((e) => {
+        if (e.ev === "clock_sync" && e.block === "B5" && hit === 1) {
+          hit++;
+          return { ...e, ev: "phone_lost", d: { last_heartbeat_age_ms: 3400 } };
+        }
+        if (e.ev === "clock_sync" && e.block === "B5" && hit === 2) {
+          hit++;
+          return { ...e, ev: "engine_stopped", d: { reason: "audioSessionInterrupted" } };
+        }
+        if (e.ev === "clock_sync" && e.block === "B5" && hit === 3) {
+          hit++;
+          return { ...e, ev: "phone_armed", d: { armed: false } };
+        }
+        if (e.ev === "clock_sync" && e.block === "B5") hit++;
+        return e;
+      }),
+    );
+    const r = await validateSession(dir, { blocks: ["B5"] });
+    for (const c of ["LINK:PHONE_LOST", "LINK:ENGINE_STOPPED", "LINK:NOT_ARMED"]) expectFails(r, c);
+  });
+
+  it("LINK: not armed before the block, and a sync RTT above the limit", async () => {
+    const dir = await copyGood();
+    await editEvents(dir, (l) => l.map((e) => (e.ev === "phone_armed" ? { ...e, d: { armed: false } } : e)));
+    const meta = JSON.parse(await fsp.readFile(blockFile(dir, "B5_combined_hap.json"), "utf8"));
+    meta.haptic_sync_rtt_ms = TEST_CFG.validation.hapticSyncRttMaxMs + 5;
+    await fsp.writeFile(blockFile(dir, "B5_combined_hap.json"), JSON.stringify(meta));
+    const r = await validateSession(dir, { blocks: ["B5"] });
+    expectFails(r, "LINK:NOT_ARMED");
+    expectFails(r, "LINK:SYNC_RTT_HIGH");
+  });
+
+  it("GAP: a clock sync gap above the threshold, a missing event, a short head stream, an audio gap", async () => {
+    const dir = await copyGood();
+    let seen = 0;
+    await editEvents(dir, (l) => {
+      const out = l.map((e) => {
+        if (e.ev === "clock_sync" && e.block === "B5") return seen++ === 0 ? e : { ...e, src: "ui", ev: "break_start", d: {} };
+        return e;
+      });
+      out.splice(40, 1); // an event is gone
+      return out;
+    });
+    const head = (await fsp.readFile(path.join(dir, "head_roll.csv"), "utf8")).split("\n");
+    await fsp.writeFile(path.join(dir, "head_roll.csv"), head.filter((_, i) => i < 1 || i % 4 === 0).join("\n")); // keep a quarter of the rows
+    await fsp.appendFile(blockFile(dir, "B2.pcm_index.ndjson"), JSON.stringify({ gap: { expected_chunk_index: 5, got_chunk_index: 6, expected_first_frame: 4000, got_first_frame: 4800 } }) + "\n");
+    const r = await validateSession(dir);
+    for (const c of ["GAP:CLOCK_SYNC_GAP", "GAP:SEQ_GAP", "GAP:HEAD_RATE", "GAP:PCM_GAP"]) expectFails(r, c);
+  });
+
+  it("INTEGRITY: an events file cut off mid-line", async () => {
+    const dir = await copyGood();
+    await fsp.appendFile(path.join(dir, "events.ndjson"), '{"seq":99999,"run');
+    const r = await validateSession(dir);
+    expectFails(r, "INTEGRITY:PARTIAL_LINE");
+    expectFails(r, "INVALID:BAD_LINE");
+  });
+
+  it("INVALID: a wrong beat count, a wrong beat event count and an incomplete form", async () => {
+    const dir = await copyGood();
+    const beats = (await fsp.readFile(blockFile(dir, "B2_beats.csv"), "utf8")).trimEnd().split("\n");
+    beats.pop();
+    await fsp.writeFile(blockFile(dir, "B2_beats.csv"), beats.join("\n") + "\n");
+    let dropped = 0;
+    await editEvents(dir, (l) => l.map((e) => (e.ev === "beat_scheduled" && e.block === "B4" && dropped++ === 0 ? { ...e, src: "ui", ev: "break_start", d: {} } : e)));
+    const forms = parseCsv(await fsp.readFile(path.join(dir, "forms.csv"), "utf8"));
+    const col = forms[0]!.indexOf("tlx_effort");
+    const aj = forms[0]!.indexOf("answers_json");
+    forms[1]![col] = "";
+    const o = JSON.parse(forms[1]![aj]!);
+    delete o.tlx_effort;
+    forms[1]![aj] = JSON.stringify(o);
+    const csv = forms.map((r) => r.map((c) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(",")).join("\n") + "\n";
+    await fsp.writeFile(path.join(dir, "forms.csv"), csv);
+    const r = await validateSession(dir);
+    for (const c of ["INVALID:BEAT_COUNT", "INVALID:BEAT_COUNT_EVENTS", "INVALID:FORM_INCOMPLETE"]) expectFails(r, c);
+  });
+
+  it("INTEGRITY: beat-locked energy in a cue-only no-clap segment", async () => {
+    const root2 = await mkTmpRoot("rig-validate3-");
+    const s2 = await startRigServer({ cfg: TEST_CFG, rootDir: root2, port: 0, host: "127.0.0.1", vite: false, log: () => undefined });
+    try {
+      const app = await openFakeApp(`ws://127.0.0.1:${s2.port}${TEST_CFG.network.wsPath}`, 7, "2026-12-09T13-02");
+      await startFakeSession(app, 7);
+      await recordSegment(app, { spec: cueOnlySpec("aud"), attempt: 1, burstOnBeats: true });
+      await app.client.flush();
+      app.client.dispose();
+      const dir = path.join(root2, "data", (await fsp.readdir(path.join(root2, "data")))[0]!);
+      const r = await validateSession(dir, { blocks: ["CO_aud"] });
+      expectFails(r, "INTEGRITY:CUE_ONLY_BEAT_LOCKED");
+      expect(r.blocks[0]!.cue_only_flagged_share).toBeGreaterThan(0.9);
+    } finally {
+      await s2.close();
+      await fsp.rm(root2, { recursive: true, force: true });
+    }
+  });
+
+  it("MISSING: the folder itself, and INVALID: a block meta that disagrees with the plan", async () => {
+    expectFails(await validateSession(path.join(work, "does-not-exist")), "MISSING:FOLDER_MISSING");
+    const dir = await copyGood();
+    const meta = JSON.parse(await fsp.readFile(blockFile(dir, "B2_clap_alone_aud.json"), "utf8"));
+    meta.modality = "hap";
+    await fsp.writeFile(blockFile(dir, "B2_clap_alone_aud.json"), JSON.stringify(meta));
+    expectFails(await validateSession(dir), "INVALID:META_MISMATCH");
+    expect(TEST_SAMPLE_RATE).toBe(8000);
+  });
+});
+
+describe("audio clock mapping and tolerated PCM gaps (warnings, never errors)", () => {
+  const warnCodes = (r: ValidationReport): string[] => r.warnings.map((p) => `${p.cls}:${p.code}`);
+  const metaName = async (dir: string, seg: string): Promise<string> => (await fsp.readdir(path.join(dir, "blocks"))).find((f) => f.startsWith(`${seg}_`) && f.endsWith(".json"))!;
+
+  /**
+   * Insert clock_audio samples next to `seg`'s block_start: `before` go just before it, `after` just after, each
+   * given as the context lag behind the block's own T0 mapping (ms) at a master time relative to T0. Seqs are renumbered.
+   */
+  async function withSamples(dir: string, seg: string, before: { atMs: number; lagMs: number }[], after: { atMs: number; lagMs: number }[]): Promise<void> {
+    await editEvents(dir, (l) => {
+      const i = l.findIndex((e) => e.ev === "block_start" && e.block === seg);
+      const s = l[i];
+      const T0 = s.d.T0_master_ms as number;
+      const f0 = s.d.ctxT0_frame as number;
+      const sr = TEST_SAMPLE_RATE;
+      const sample = (p: { atMs: number; lagMs: number }, block: string | null) => ({
+        seq: 0, run: s.run, t: s.t, src: "audio", ev: "clock_audio", block, attempt: block ? s.attempt : null,
+        d: { ctx_frame: Math.round(f0 + ((p.atMs - p.lagMs) / 1000) * sr), master_ms: T0 + p.atMs, sample_rate: sr },
+      });
+      const out = [...l.slice(0, i), ...before.map((p) => sample(p, null)), s, ...after.map((p) => sample(p, seg)), ...l.slice(i + 1)];
+      return out.map((e, k) => ({ ...e, seq: k }));
+    });
+  }
+
+  it("MAPPING_JUMP: an 84 ms step after the last sample before block_start warns, and the session still passes", async () => {
+    const dir = await copyGood();
+    await withSamples(dir, "B2", [{ atMs: -3200, lagMs: 0 }], [{ atMs: -2100, lagMs: 84 }, { atMs: -1100, lagMs: 84 }]);
+    const r = await validateSession(dir);
+    expect(r.ok, formatReport(r)).toBe(true);
+    expect(warnCodes(r)).toEqual(["INTEGRITY:MAPPING_JUMP"]);
+    expect(r.warnings[0]!.where).toBe("B2 attempt 1");
+    expect(r.warnings[0]!.message).toMatch(/\+84\.0 ms .*before T0/);
+  });
+
+  it("MAPPING_JUMP: a step inside the block says how long after T0", async () => {
+    const dir = await copyGood();
+    await withSamples(dir, "B2", [{ atMs: -3000, lagMs: 0 }], [{ atMs: 1000, lagMs: 0 }, { atMs: 2000, lagMs: -12 }]);
+    const r = await validateSession(dir);
+    expect(r.ok, formatReport(r)).toBe(true);
+    expect(r.warnings.map((w) => w.message).join("\n")).toMatch(/-12\.0 ms .*2\.0 s after T0/);
+  });
+
+  it("no MAPPING_JUMP for a steady mapping, jitter within the limit, or a step that ended before the last pre-block sample", async () => {
+    const dir = await copyGood();
+    const lim = TEST_CFG.validation.clockAudioStepWarnMs;
+    // the 84 ms step is between the first two samples, both before block_start: T0 was read after it
+    await withSamples(dir, "B2", [{ atMs: -4000, lagMs: 0 }, { atMs: -3000, lagMs: 84 }], [{ atMs: -2000, lagMs: 84 + lim }, { atMs: -1000, lagMs: 84 }]);
+    const r = await validateSession(dir);
+    expect(r.ok, formatReport(r)).toBe(true);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it("PCM_GAP_TOLERATED: a gap within the tolerance that the block meta records and the chunk index confirms is a warning, not PCM_GAP", async () => {
+    const dir = await copyGood();
+    const lost = 64; // the test rig runs at 8 kHz: 10 ms is 80 frames
+    expect(lost).toBeLessThanOrEqual((TEST_CFG.audio.pcmGapToleratedMs / 1000) * TEST_SAMPLE_RATE);
+    const name = await metaName(dir, "B2");
+    const meta = JSON.parse(await fsp.readFile(blockFile(dir, name), "utf8"));
+    meta.pcm_gap_frames = lost;
+    await fsp.writeFile(blockFile(dir, name), JSON.stringify(meta));
+    await fsp.appendFile(blockFile(dir, "B2.pcm_index.ndjson"), JSON.stringify({ gap: { expected_chunk_index: 5, got_chunk_index: 5, expected_first_frame: 4000, got_first_frame: 4000 + lost } }) + "\n");
+    const r = await validateSession(dir);
+    expect(r.ok, formatReport(r)).toBe(true);
+    expect(warnCodes(r)).toEqual(["GAP:PCM_GAP_TOLERATED"]);
+    expect(r.warnings[0]!.message).toMatch(/lost 64 frames \(8\.0 ms\)/);
+  });
+
+  it("the same gap without the meta record, or with a count the index does not confirm, stays a PCM_GAP error", async () => {
+    for (const claim of [undefined, 32]) {
+      const dir = await copyGood();
+      if (claim !== undefined) {
+        const name = await metaName(dir, "B2");
+        const meta = JSON.parse(await fsp.readFile(blockFile(dir, name), "utf8"));
+        meta.pcm_gap_frames = claim;
+        await fsp.writeFile(blockFile(dir, name), JSON.stringify(meta));
+      }
+      await fsp.appendFile(blockFile(dir, "B2.pcm_index.ndjson"), JSON.stringify({ gap: { expected_chunk_index: 5, got_chunk_index: 5, expected_first_frame: 4000, got_first_frame: 4064 } }) + "\n");
+      const r = await validateSession(dir);
+      expectFails(r, "GAP:PCM_GAP");
+      expect(warnCodes(r)).not.toContain("GAP:PCM_GAP_TOLERATED");
+    }
+  });
+
+  it("a recorded tolerance does not excuse a missing chunk", async () => {
+    const dir = await copyGood();
+    const name = await metaName(dir, "B2");
+    const meta = JSON.parse(await fsp.readFile(blockFile(dir, name), "utf8"));
+    meta.pcm_gap_frames = 128;
+    await fsp.writeFile(blockFile(dir, name), JSON.stringify(meta));
+    await fsp.appendFile(blockFile(dir, "B2.pcm_index.ndjson"), JSON.stringify({ gap: { expected_chunk_index: 5, got_chunk_index: 6, expected_first_frame: 4000, got_first_frame: 4128 } }) + "\n");
+    const r = await validateSession(dir);
+    expectFails(r, "GAP:PCM_GAP");
+  });
+});
