@@ -1,0 +1,31 @@
+{
+  "name": "hear-the-beat",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DT2140 Group 11 research rig: head-tilt game, rhythm cue (click or phone haptics), clap-mic recording and logging.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run test",
+    "session": "tsx src/server/main.ts"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "1.2.3",
+    "three": "0.187.0",
+    "ws": "8.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@types/three": "0.187.0",
+    "@types/ws": "8.18.2",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
+  }
+}

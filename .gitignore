@@ -17,3 +17,9 @@ recordings/
 .DS_Store
 *.local
 certs/
+
+# Session handoff note: read once, then deleted. Never tracked.
+HANDOFF_last_convo.md
+
+# self-hosted MediaPipe assets, fetched by tools/setup-mediapipe.mjs
+public/mediapipe/
