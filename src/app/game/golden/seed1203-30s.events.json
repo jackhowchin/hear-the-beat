@@ -20,25 +20,12 @@
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 2500,
-  "t": 3500,
-  "ev": "lane_change",
-  "d": {
-   "from_lane": 1,
-   "to_lane": 0,
-   "key": "ArrowLeft"
-  }
- },
- {
-  "src": "game",
-  "block": "B1",
-  "attempt": 1,
-  "t_sim_ms": 2916.666666666667,
-  "t": 3916.666666666667,
+  "t_sim_ms": 2166.666666666667,
+  "t": 3166.666666666667,
   "ev": "collision",
   "d": {
    "obstacle": 0,
-   "lane": 0,
+   "lane": 1,
    "requires_change": true,
    "hits_total": 1
   }
@@ -47,12 +34,25 @@
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 2916.666666666667,
-  "t": 3916.666666666667,
+  "t_sim_ms": 2166.666666666667,
+  "t": 3166.666666666667,
   "ev": "score",
   "d": {
    "hits_total": 1,
    "obstacles_passed": 0
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 2500,
+  "t": 3500,
+  "ev": "lane_change",
+  "d": {
+   "from_lane": 1,
+   "to_lane": 0,
+   "key": "ArrowLeft"
   }
  },
  {
@@ -70,6 +70,32 @@
    ],
    "player_lane": 0,
    "requires_change": true
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 5166.666666666667,
+  "t": 6166.666666666667,
+  "ev": "collision",
+  "d": {
+   "obstacle": 1,
+   "lane": 0,
+   "requires_change": true,
+   "hits_total": 2
+  }
+ },
+ {
+  "src": "game",
+  "block": "B1",
+  "attempt": 1,
+  "t_sim_ms": 5166.666666666667,
+  "t": 6166.666666666667,
+  "ev": "score",
+  "d": {
+   "hits_total": 2,
+   "obstacles_passed": 0
   }
  },
  {
@@ -102,31 +128,6 @@
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 5916.666666666667,
-  "t": 6916.666666666667,
-  "ev": "obstacle_passed",
-  "d": {
-   "obstacle": 1,
-   "player_lane": 1,
-   "requires_change": true
-  }
- },
- {
-  "src": "game",
-  "block": "B1",
-  "attempt": 1,
-  "t_sim_ms": 5916.666666666667,
-  "t": 6916.666666666667,
-  "ev": "score",
-  "d": {
-   "hits_total": 1,
-   "obstacles_passed": 1
-  }
- },
- {
-  "src": "game",
-  "block": "B1",
-  "attempt": 1,
   "t_sim_ms": 6000,
   "t": 7000,
   "ev": "obstacle_spawn",
@@ -143,8 +144,8 @@
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 8916.666666666668,
-  "t": 9916.666666666668,
+  "t_sim_ms": 8166.666666666667,
+  "t": 9166.666666666668,
   "ev": "obstacle_passed",
   "d": {
    "obstacle": 2,
@@ -156,12 +157,12 @@
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 8916.666666666668,
-  "t": 9916.666666666668,
+  "t_sim_ms": 8166.666666666667,
+  "t": 9166.666666666668,
   "ev": "score",
   "d": {
-   "hits_total": 1,
-   "obstacles_passed": 2
+   "hits_total": 2,
+   "obstacles_passed": 1
   }
  },
  {
@@ -198,8 +199,8 @@
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 11916.666666666668,
-  "t": 12916.666666666668,
+  "t_sim_ms": 11166.666666666668,
+  "t": 12166.666666666668,
   "ev": "obstacle_passed",
   "d": {
    "obstacle": 3,
@@ -211,12 +212,12 @@
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 11916.666666666668,
-  "t": 12916.666666666668,
+  "t_sim_ms": 11166.666666666668,
+  "t": 12166.666666666668,
   "ev": "score",
   "d": {
-   "hits_total": 1,
-   "obstacles_passed": 3
+   "hits_total": 2,
+   "obstacles_passed": 2
   }
  },
  {
@@ -252,8 +253,8 @@
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 14916.666666666668,
-  "t": 15916.666666666668,
+  "t_sim_ms": 14166.666666666668,
+  "t": 15166.666666666668,
   "ev": "obstacle_passed",
   "d": {
    "obstacle": 4,
@@ -265,12 +266,12 @@
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 14916.666666666668,
-  "t": 15916.666666666668,
+  "t_sim_ms": 14166.666666666668,
+  "t": 15166.666666666668,
   "ev": "score",
   "d": {
-   "hits_total": 1,
-   "obstacles_passed": 4
+   "hits_total": 2,
+   "obstacles_passed": 3
   }
  },
  {
@@ -320,26 +321,26 @@
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 17916.666666666668,
-  "t": 18916.666666666668,
+  "t_sim_ms": 17166.666666666668,
+  "t": 18166.666666666668,
   "ev": "collision",
   "d": {
    "obstacle": 5,
    "lane": 2,
    "requires_change": true,
-   "hits_total": 2
+   "hits_total": 3
   }
  },
  {
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 17916.666666666668,
-  "t": 18916.666666666668,
+  "t_sim_ms": 17166.666666666668,
+  "t": 18166.666666666668,
   "ev": "score",
   "d": {
-   "hits_total": 2,
-   "obstacles_passed": 4
+   "hits_total": 3,
+   "obstacles_passed": 3
   }
  },
  {
@@ -362,8 +363,8 @@
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 20916.666666666668,
-  "t": 21916.666666666668,
+  "t_sim_ms": 20166.666666666668,
+  "t": 21166.666666666668,
   "ev": "obstacle_passed",
   "d": {
    "obstacle": 6,
@@ -375,12 +376,12 @@
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 20916.666666666668,
-  "t": 21916.666666666668,
+  "t_sim_ms": 20166.666666666668,
+  "t": 21166.666666666668,
   "ev": "score",
   "d": {
-   "hits_total": 2,
-   "obstacles_passed": 5
+   "hits_total": 3,
+   "obstacles_passed": 4
   }
  },
  {
@@ -404,26 +405,26 @@
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 23916.666666666668,
-  "t": 24916.666666666668,
+  "t_sim_ms": 23166.666666666668,
+  "t": 24166.666666666668,
   "ev": "collision",
   "d": {
    "obstacle": 7,
    "lane": 2,
    "requires_change": true,
-   "hits_total": 3
+   "hits_total": 4
   }
  },
  {
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 23916.666666666668,
-  "t": 24916.666666666668,
+  "t_sim_ms": 23166.666666666668,
+  "t": 24166.666666666668,
   "ev": "score",
   "d": {
-   "hits_total": 3,
-   "obstacles_passed": 5
+   "hits_total": 4,
+   "obstacles_passed": 4
   }
  },
  {
@@ -446,8 +447,8 @@
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 26916.666666666668,
-  "t": 27916.666666666668,
+  "t_sim_ms": 26166.666666666668,
+  "t": 27166.666666666668,
   "ev": "obstacle_passed",
   "d": {
    "obstacle": 8,
@@ -459,12 +460,12 @@
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 26916.666666666668,
-  "t": 27916.666666666668,
+  "t_sim_ms": 26166.666666666668,
+  "t": 27166.666666666668,
   "ev": "score",
   "d": {
-   "hits_total": 3,
-   "obstacles_passed": 6
+   "hits_total": 4,
+   "obstacles_passed": 5
   }
  },
  {
@@ -501,8 +502,8 @@
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 29916.666666666668,
-  "t": 30916.666666666668,
+  "t_sim_ms": 29166.666666666668,
+  "t": 30166.666666666668,
   "ev": "obstacle_passed",
   "d": {
    "obstacle": 9,
@@ -514,12 +515,12 @@
   "src": "game",
   "block": "B1",
   "attempt": 1,
-  "t_sim_ms": 29916.666666666668,
-  "t": 30916.666666666668,
+  "t_sim_ms": 29166.666666666668,
+  "t": 30166.666666666668,
   "ev": "score",
   "d": {
-   "hits_total": 3,
-   "obstacles_passed": 7
+   "hits_total": 4,
+   "obstacles_passed": 6
   }
  }
 ]

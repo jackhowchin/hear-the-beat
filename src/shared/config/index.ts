@@ -397,7 +397,7 @@ export const DEFAULT_CONFIG: Config = {
     laneCount: 3,
     speedUnitsPerSecond: 12,
     laneWidthUnits: 2,
-    obstacleSpawnAheadUnits: 36, // 3.0 s in view at 12 units/s (was 60, 4.9 s: first real session showed 1 hit in 60 obstacles). Tune in the pilot.
+    obstacleSpawnAheadUnits: 27, // 2.25 s in view at 12 units/s (was 36, 3.0 s; was 60, 4.9 s). Second real session: 6 hits in 60 obstacles. Floor 16 (1.25 s). Tune in the pilot.
     obstacleLengthUnits: 2,
     laneChangeDurationMs: 150,
     requiredChangesPerMinute: 20,
