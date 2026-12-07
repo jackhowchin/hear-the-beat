@@ -107,7 +107,22 @@ export function headlineText(d: DeviationSummary): { bias: string; spread: strin
 export const SEGMENT_COLUMNS = ["PR1", "PR2", "CO_aud", "CO_hap", "B1", "B2", "B3", "B4", "B5"] as const;
 export type SegmentColumn = (typeof SEGMENT_COLUMNS)[number];
 
-export type MetricKey = "typical_miss_ms" | "clap_count" | "median_offset_ms" | "clap_sd_ms" | "tilts_per_min" | "hit_share" | "face_lost_share";
+export type MetricKey =
+  | "typical_miss_ms"
+  | "clap_count"
+  | "median_offset_ms"
+  | "clap_sd_ms"
+  | "tilts_per_min"
+  | "hit_share"
+  | "face_lost_share"
+  | "reaction_median_ms"
+  | "reaction_clear_median_ms"
+  | "margin_median_ms"
+  | "surplus_changes"
+  | "surplus_changes_per_min"
+  | "ineffective_tilts"
+  | "ineffective_tilts_per_min"
+  | "unattributed_obstacles";
 
 export interface MetricSpec {
   key: MetricKey;
@@ -134,6 +149,14 @@ export const METRICS: readonly MetricSpec[] = [
   { key: "tilts_per_min", label: "Tilts per minute", unit: "/min", applies: "game", fixedMax: null, signed: false, decimals: 1, explain: "head tilts (left plus right) per minute of block length", colorBy: "ramp" },
   { key: "hit_share", label: "Hit share", unit: "", applies: "game", fixedMax: 1, signed: false, decimals: 2, explain: "obstacles hit divided by obstacles passed or hit", colorBy: "ramp" },
   { key: "face_lost_share", label: "Face lost share", unit: "", applies: "game", fixedMax: 1, signed: false, decimals: 2, explain: "share of head-roll samples without a detected face", colorBy: "ramp" },
+  { key: "reaction_median_ms", label: "Reaction time", unit: "ms", applies: "game", fixedMax: null, signed: false, decimals: 0, explain: "median time from an obstacle appearing to the first input of the dodge that avoided it; includes any wait while an earlier obstacle was still ahead", colorBy: "ramp" },
+  { key: "reaction_clear_median_ms", label: "Reaction time from clear", unit: "ms", applies: "game", fixedMax: null, signed: false, decimals: 0, explain: "same input, timed from the later of the obstacle appearing and the previous obstacle reaching the player; equals reaction time when obstacles never overlap", colorBy: "ramp" },
+  { key: "margin_median_ms", label: "Dodge margin", unit: "ms", applies: "game", fixedMax: null, signed: false, decimals: 0, explain: "median time between the dodge input and the obstacle reaching the player; larger is more slack", colorBy: "ramp" },
+  { key: "surplus_changes", label: "Surplus lane changes", unit: "", applies: "game", fixedMax: null, signed: false, decimals: 0, explain: "lane changes that served no obstacle: double presses, wrong-way moves, moves into an obstacle, unneeded moves", colorBy: "ramp" },
+  { key: "surplus_changes_per_min", label: "Surplus lane changes per minute", unit: "/min", applies: "game", fixedMax: null, signed: false, decimals: 1, explain: "surplus lane changes per minute of block length", colorBy: "ramp" },
+  { key: "ineffective_tilts", label: "Tilts without effect", unit: "", applies: "game", fixedMax: null, signed: false, decimals: 0, explain: "tilt events that moved nothing: tilting toward the wall while already in the edge lane", colorBy: "ramp" },
+  { key: "ineffective_tilts_per_min", label: "Tilts without effect per minute", unit: "/min", applies: "game", fixedMax: null, signed: false, decimals: 1, explain: "tilts without effect per minute of block length", colorBy: "ramp" },
+  { key: "unattributed_obstacles", label: "Unattributed obstacles", unit: "", applies: "game", fixedMax: null, signed: false, decimals: 0, explain: "obstacles the dodge rule could not match to an input (uncertainty in the reaction and margin numbers); 0 is clean", colorBy: "ramp" },
 ];
 
 export type CellStatus = "complete" | "incomplete" | "missing";

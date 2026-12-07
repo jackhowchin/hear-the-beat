@@ -12,7 +12,7 @@ import { expectedWavFrames } from "../../src/shared/schedule";
 import { parseCsv, validateSession, type ValidationReport } from "../validate-session/validate";
 import { clapOffsets, detectBlockClaps, type BeatTime, type ClapOffset } from "./claps";
 import { FrameMap, type IndexChunk } from "./frame-map";
-import { clapMetrics, faceLostShare, gameMetrics, median } from "./metrics";
+import { analyzeDodges, clapMetrics, dodgeMetrics, faceLostShare, gameMetrics, median, type DodgeAnalysis } from "./metrics";
 import { SEGMENT_COLUMNS, type SegmentSummary } from "./shared-logic";
 import { peakAbs, readWavFile, type WavSamples } from "./wav-envelope";
 
@@ -308,6 +308,7 @@ function runOf(ls: LoadedSession, seg: string, attempt: number): string | null {
 
 interface GameBits {
   counts: { tilts: number; hits: number; resolved: number };
+  dodge: DodgeAnalysis;
   faceLost: number | null;
   headRate: number | null;
   rows: HeadRow[];
@@ -324,7 +325,8 @@ async function gameBits(ls: LoadedSession, seg: string, attempt: number, meta: R
   const T0: number | undefined = meta.T0_master_ms;
   const all = run ? ((await headRows(ls)).get(run) ?? []) : [];
   const rows = T0 === undefined ? [] : all.filter((r) => r.t >= T0 && r.t < T0 + lengthMs);
-  return { counts: { tilts, hits, resolved: passed + hits }, faceLost: faceLostShare(rows), headRate: lengthMs > 0 ? rows.length / (lengthMs / 1000) : null, rows, run };
+  const dodge = analyzeDodges(evs.filter((e) => e.src === "game" || e.src === "head"), ls.cfg.game.laneCount);
+  return { counts: { tilts, hits, resolved: passed + hits }, dodge, faceLost: faceLostShare(rows), headRate: lengthMs > 0 ? rows.length / (lengthMs / 1000) : null, rows, run };
 }
 
 function buildGameLane(ls: LoadedSession, seg: string, attempt: number, meta: Record<string, any>, bits: GameBits, wavFirst: number, sr: number): GameLane {
@@ -418,7 +420,7 @@ async function analyzeBlockUncached(ls: LoadedSession, seg: string): Promise<Blo
   let game: GameLane | null = null;
   if (hasGame) {
     bits = await gameBits(ls, seg, attempt, meta);
-    Object.assign(metrics, gameMetrics(bits.counts, lengthMs), { face_lost_share: bits.faceLost });
+    Object.assign(metrics, gameMetrics(bits.counts, lengthMs), { face_lost_share: bits.faceLost }, dodgeMetrics(bits.dodge, lengthMs));
     game = buildGameLane(ls, seg, attempt, meta, bits, wavFirst, sr);
   }
 
@@ -493,7 +495,8 @@ async function summarizeUncached(ls: LoadedSession): Promise<SegmentSummary[]> {
         if (base.hasClaps) base.metrics = (await analyzeBlock(ls, seg)).metrics;
         else if (base.hasGame) {
           const bits = await gameBits(ls, seg, chosen.attempt!.attempt, meta!);
-          base.metrics = { ...gameMetrics(bits.counts, meta!.block_length_ms ?? ls.cfg.timing.blockLengthMs), face_lost_share: bits.faceLost };
+          const lengthMs: number = meta!.block_length_ms ?? ls.cfg.timing.blockLengthMs;
+          base.metrics = { ...gameMetrics(bits.counts, lengthMs), face_lost_share: bits.faceLost, ...dodgeMetrics(bits.dodge, lengthMs) };
         }
       } catch {
         base.metrics = {};

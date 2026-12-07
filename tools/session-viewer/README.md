@@ -22,7 +22,9 @@ Tests: `npx vitest run tools/session-viewer`.
 **Participants** (`#/`): one row per folder in `data/`, one column per segment (PR1, PR2, CO_aud, CO_hap, B1 to B5,
 last complete attempt of each). The row header shows the validator verdict (read from `derived/validation.json`, or
 the validator is run in memory when that file is missing) and the cue order. Cell fill and number follow the selector:
-clap count, median clap offset, clap spacing SD, tilts per minute, hit share, face lost share. Cells where a metric
+clap count, median clap offset, clap spacing SD, tilts per minute, hit share, face lost share, and the dodging numbers
+(reaction time, reaction time from clear, dodge margin, surplus lane changes and tilts without effect, each as a count
+and per minute, unattributed obstacles). Cells where a metric
 does not apply say `n/a`. A left stripe, a glyph and the word in the cell carry the status (complete, incomplete or
 aborted, missing); the dot in the corner is the cue (orange sound, violet vibration). The color scale starts at zero
 (shares use a fixed 0 to 1). Click a row or cell to open that participant.
@@ -59,6 +61,11 @@ chart says `n = k`.
 - Clap offset SD (compare view): sample SD of the analysed clap offsets in one block.
 - Tilts per minute: head tilt events (left plus right) in the block attempt, per minute of the block length.
 - Hit share: collisions divided by obstacles that were passed or hit.
+- Dodging numbers (reaction time, margin, surplus lane changes, tilts without effect, unattributed obstacles): each
+  obstacle is matched to the lane change that avoided it using only the logged spawn lanes, lane changes and the
+  pass or collision event; the rule, its limits and the alternatives are in `docs/08_derived_metrics.md`, and the
+  code is `analyzeDodges` in `metrics.ts`. An obstacle that cannot be matched is counted in `unattributed obstacles`,
+  never guessed. Every derived number in the viewer is defined in that file.
 - Face lost share: head-roll rows with no face divided by all head-roll rows inside the block window (the validator's
   definition).
 - Head lane alignment: head and game events carry master time (`performance.now()` of the tab). They are placed on the

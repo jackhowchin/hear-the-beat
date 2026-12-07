@@ -79,8 +79,11 @@ describe("buildRowCells", () => {
 });
 
 describe("metric catalogue and ramp", () => {
-  it("names the seven metrics of the selector, typical miss first", () => {
-    expect(METRICS.map((m) => m.key)).toEqual(["typical_miss_ms", "clap_count", "median_offset_ms", "clap_sd_ms", "tilts_per_min", "hit_share", "face_lost_share"]);
+  it("names the metrics of the selector, typical miss first, the dodge metrics after the original seven", () => {
+    expect(METRICS.map((m) => m.key)).toEqual([
+      "typical_miss_ms", "clap_count", "median_offset_ms", "clap_sd_ms", "tilts_per_min", "hit_share", "face_lost_share",
+      "reaction_median_ms", "reaction_clear_median_ms", "margin_median_ms", "surplus_changes", "surplus_changes_per_min", "ineffective_tilts", "ineffective_tilts_per_min", "unattributed_obstacles",
+    ]);
   });
 
   it("gets lighter with the value, so order survives grayscale", () => {
