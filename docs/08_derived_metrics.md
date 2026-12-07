@@ -93,6 +93,16 @@ Checked on the two pilot sessions (P75, P78): no obstacle was unattributed. In P
 from spawn is 2.5 to 3.0 s in B1, B4 and B5 but 0.6 to 1.1 s from the clear moment, and the margin is about 2 s. In P78 (36 units ahead)
 the two reaction numbers are equal.
 
+## NASA-TLX raw mean (blocks B1 to B5, from the questionnaire)
+
+Read from `forms.csv`, not from the logs: the answers the participant gave on the form after the block (the last row if
+the block was redone). Shown in the matrix as the metric "NASA-TLX raw mean" (fixed 0 to 100 scale, column cells for B1
+to B5 only) and, per block, in the participant view's forms line.
+
+| Key | Definition | Unit | Known limits |
+|---|---|---|---|
+| `tlx_raw_mean` | Plain mean of the six `tlx_*` answers (`tlx_mental`, `tlx_physical`, `tlx_temporal`, `tlx_performance`, `tlx_effort`, `tlx_frustration`), each 0 to 100. Null unless all six are present | 0 to 100 | The raw (unweighted) TLX, no pairwise weighting. All six rig items run low = good, `tlx_performance` included (Perfect 0 to Failure 100), so no item is reversed. Jan's Google Form runs the performance item the other way (high = successful): flip one of the two with `100 - x` before merging data sets. A session before v6 has a form only after B4 and B5, so B1 to B3 show "no value" |
+
 ## Not rebuilt on purpose
 
 Error rate: `hit_share` above. Clap evenness: `clap_sd_ms` above (and `offset_sd_ms` in the compare view).

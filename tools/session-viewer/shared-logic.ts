@@ -122,14 +122,15 @@ export type MetricKey =
   | "surplus_changes_per_min"
   | "ineffective_tilts"
   | "ineffective_tilts_per_min"
-  | "unattributed_obstacles";
+  | "unattributed_obstacles"
+  | "tlx_raw_mean";
 
 export interface MetricSpec {
   key: MetricKey;
   label: string;
   unit: string;
-  /** Which segments carry this number: those where the participant claps, or those with the game. */
-  applies: "clap" | "game";
+  /** Which segments carry this number: those where the participant claps, those with the game, or the measured blocks B1 to B5 that a questionnaire follows. */
+  applies: "clap" | "game" | "form";
   /** A share has a fixed 0 to 1 scale; the others scale from 0 to the largest value shown. */
   fixedMax: number | null;
   /** Signed numbers are printed with their sign, but the color always encodes the size from zero. */
@@ -157,6 +158,7 @@ export const METRICS: readonly MetricSpec[] = [
   { key: "ineffective_tilts", label: "Tilts without effect", unit: "", applies: "game", fixedMax: null, signed: false, decimals: 0, explain: "tilt events that moved nothing: tilting toward the wall while already in the edge lane", colorBy: "ramp" },
   { key: "ineffective_tilts_per_min", label: "Tilts without effect per minute", unit: "/min", applies: "game", fixedMax: null, signed: false, decimals: 1, explain: "tilts without effect per minute of block length", colorBy: "ramp" },
   { key: "unattributed_obstacles", label: "Unattributed obstacles", unit: "", applies: "game", fixedMax: null, signed: false, decimals: 0, explain: "obstacles the dodge rule could not match to an input (uncertainty in the reaction and margin numbers); 0 is clean", colorBy: "ramp" },
+  { key: "tlx_raw_mean", label: "NASA-TLX raw mean", unit: "", applies: "form", fixedMax: 100, signed: false, decimals: 1, explain: "plain mean of the six NASA-TLX answers (0 to 100) the participant gave after the block; lower is a lighter load, since all six items run low = good in this rig, performance included; blank when no form was answered", colorBy: "ramp" },
 ];
 
 export type CellStatus = "complete" | "incomplete" | "missing";
@@ -197,7 +199,7 @@ export function formatMetric(spec: MetricSpec, v: number): string {
   return body === "-0" ? "0" : body;
 }
 
-const appliesTo = (spec: MetricSpec, s: SegmentSummary): boolean => (spec.applies === "clap" ? s.hasClaps : s.hasGame);
+const appliesTo = (spec: MetricSpec, s: SegmentSummary): boolean => (spec.applies === "clap" ? s.hasClaps : spec.applies === "game" ? s.hasGame : /^B[1-5]$/.test(s.segment));
 
 function numberFor(spec: MetricSpec, s: SegmentSummary): number | null {
   if (s.status !== "complete" || !appliesTo(spec, s)) return null;

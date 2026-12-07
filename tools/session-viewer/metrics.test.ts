@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { ClapOffset } from "./claps";
-import { ANTICIPATORY_MAX_LEAD_MS, analyzeDodges, clapMetrics, dodgeCounts, dodgeMetrics, faceLostShare, gameMetrics, median, sampleSd, type GameLogEvent } from "./metrics";
+import { ANTICIPATORY_MAX_LEAD_MS, analyzeDodges, clapMetrics, dodgeCounts, dodgeMetrics, faceLostShare, gameMetrics, median, sampleSd, tlxRawMean, type GameLogEvent } from "./metrics";
+import { TLX_ITEMS } from "../../src/shared/forms";
 
 const clap = (t: number, offsetMs: number, inAnalysis = true): ClapOffset => ({ t, peakT: t, level: 0.5, beatK: 0, offsetMs, inAnalysis });
 
@@ -308,5 +309,22 @@ describe("dodge attribution on the golden obstacle sequence (seed 1203, 30 s)", 
 
   it("agrees with the log's own hit count", () => {
     expect(golden.filter((e) => e.ev === "collision").length).toBe(dodgeCounts(a).hit);
+  });
+});
+
+describe("tlxRawMean", () => {
+  const all = (v: number): Record<string, number> => Object.fromEntries(TLX_ITEMS.map((k) => [k, v]));
+  it("is the plain mean of the six items, performance included, with no reversal", () => {
+    expect(tlxRawMean(all(40))).toBe(40);
+    expect(tlxRawMean({ tlx_mental: 50, tlx_physical: 0, tlx_temporal: 65, tlx_performance: 75, tlx_effort: 35, tlx_frustration: 60 })).toBeCloseTo(285 / 6, 10);
+    // flipping only the performance item (100 minus x) would give a different number, so the rig's own direction is what is averaged
+    expect(tlxRawMean({ ...all(20), tlx_performance: 100 })).toBeCloseTo((5 * 20 + 100) / 6, 10);
+  });
+  it("reads the strings of forms.csv, and is null unless all six are present", () => {
+    expect(tlxRawMean(Object.fromEntries(TLX_ITEMS.map((k) => [k, "30"])))).toBe(30);
+    expect(tlxRawMean({ ...all(30), tlx_effort: "" })).toBeNull();
+    expect(tlxRawMean({ ...all(30), tlx_effort: undefined })).toBeNull();
+    expect(tlxRawMean({})).toBeNull();
+    expect(tlxRawMean({ ...all(30), tlx_mental: "n/a" })).toBeNull();
   });
 });

@@ -12,7 +12,7 @@ import { expectedWavFrames } from "../../src/shared/schedule";
 import { parseCsv, validateSession, type ValidationReport } from "../validate-session/validate";
 import { clapOffsets, detectBlockClaps, type BeatTime, type ClapOffset } from "./claps";
 import { FrameMap, type IndexChunk } from "./frame-map";
-import { analyzeDodges, clapMetrics, dodgeMetrics, faceLostShare, gameMetrics, median, type DodgeAnalysis } from "./metrics";
+import { analyzeDodges, clapMetrics, dodgeMetrics, faceLostShare, gameMetrics, median, tlxRawMean, type DodgeAnalysis } from "./metrics";
 import { SEGMENT_COLUMNS, type SegmentSummary } from "./shared-logic";
 import { peakAbs, readWavFile, type WavSamples } from "./wav-envelope";
 
@@ -502,6 +502,10 @@ async function summarizeUncached(ls: LoadedSession): Promise<SegmentSummary[]> {
         base.metrics = {};
       }
     }
+    // The questionnaire after this block (the last row if it was redone), if any: its NASA-TLX raw mean.
+    const formRow = [...ls.forms].reverse().find((f) => f.form === "post_block" && f.segment === seg);
+    const tlx = formRow ? tlxRawMean(formRow) : null;
+    if (tlx !== null && chosen.status === "complete") base.metrics = { ...base.metrics, tlx_raw_mean: tlx };
     out.push(base);
   }
   return out;
@@ -528,7 +532,18 @@ export function headerFacts(ls: LoadedSession) {
     forms: post.map((f) => {
       const seg = f.segment ?? "";
       const spec = specFor(seg, ls.orderGroup);
-      return { segment: seg, modality: spec?.modality ?? null, follow: num(f.rating_follow_beat), intuitive: num(f.rating_cue_intuitive), distraction: num(f.rating_distraction) };
+      return {
+        segment: seg,
+        modality: spec?.modality ?? null,
+        follow: num(f.rating_follow_beat),
+        intuitive: num(f.rating_cue_intuitive),
+        distraction: num(f.rating_distraction),
+        clapsMatch: num(f.rating_claps_match),
+        concentration: num(f.rating_concentration),
+        attentionSplit: num(f.rating_attention_split),
+        steering: num(f.rating_steering_affected),
+        tlxMean: tlxRawMean(f),
+      };
     }),
     preferred: end?.preferred_modality || null,
   };

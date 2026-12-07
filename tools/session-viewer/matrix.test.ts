@@ -78,11 +78,33 @@ describe("buildRowCells", () => {
   });
 });
 
+describe("NASA-TLX raw mean in the matrix", () => {
+  const withTlx: SegmentSummary[] = [
+    seg("B1", { modality: null, hasGame: true, metrics: { tlx_raw_mean: 40 } }),
+    seg("B2", { hasClaps: true, metrics: { tlx_raw_mean: 55 } }),
+    seg("B3", { hasClaps: true, metrics: {} }),
+    seg("PR1", { hasClaps: true, hasGame: true, metrics: { tlx_raw_mean: 99 } }),
+  ];
+  it("applies to the measured blocks only, on a fixed 0 to 100 scale, and shows no value when no form was answered", () => {
+    const by = Object.fromEntries(buildRowCells(withTlx, "tlx_raw_mean", metricDomainMax(withTlx, "tlx_raw_mean")).map((c) => [c.segment, c]));
+    expect(metricDomainMax(withTlx, "tlx_raw_mean")).toBe(100);
+    expect(by.B1!.text).toBe("40.0");
+    expect(by.B2!.text).toBe("55.0");
+    expect(by.B3!.text).toBe("no value");
+    expect(by.PR1!.applies).toBe(false);
+    expect(by.PR1!.text).toBe("n/a");
+    expect(by.PR1!.value).toBeNull();
+  });
+  it("has an explain text that says all six items run low = good", () => {
+    expect(METRICS.find((m) => m.key === "tlx_raw_mean")!.explain).toMatch(/low = good/);
+  });
+});
+
 describe("metric catalogue and ramp", () => {
   it("names the metrics of the selector, typical miss first, the dodge metrics after the original seven", () => {
     expect(METRICS.map((m) => m.key)).toEqual([
       "typical_miss_ms", "clap_count", "median_offset_ms", "clap_sd_ms", "tilts_per_min", "hit_share", "face_lost_share",
-      "reaction_median_ms", "reaction_clear_median_ms", "margin_median_ms", "surplus_changes", "surplus_changes_per_min", "ineffective_tilts", "ineffective_tilts_per_min", "unattributed_obstacles",
+      "reaction_median_ms", "reaction_clear_median_ms", "margin_median_ms", "surplus_changes", "surplus_changes_per_min", "ineffective_tilts", "ineffective_tilts_per_min", "unattributed_obstacles", "tlx_raw_mean",
     ]);
   });
 

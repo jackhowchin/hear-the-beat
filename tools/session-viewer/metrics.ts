@@ -1,5 +1,6 @@
 /** The per-block numbers behind the matrix. Every one is derived from the raw logs; none is the study analysis. Pure. */
 import { DEFAULT_CONFIG } from "../../src/shared/config";
+import { TLX_ITEMS } from "../../src/shared/forms";
 import type { ClapOffset } from "./claps";
 
 export function median(v: readonly number[]): number {
@@ -14,6 +15,19 @@ export function sampleSd(v: readonly number[]): number {
   if (v.length < 2) return NaN;
   const mean = v.reduce((a, b) => a + b, 0) / v.length;
   return Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / (v.length - 1));
+}
+
+/**
+ * NASA-TLX raw mean: the plain mean of the six `tlx_*` answers (0 to 100), or null unless all six are present numbers.
+ * No reversal is needed: every rig item runs low = good, `tlx_performance` included (Perfect 0 to Failure 100). Answers
+ * come from forms.csv, so they may be strings.
+ */
+export function tlxRawMean(answers: Record<string, string | number | undefined>): number | null {
+  const values = TLX_ITEMS.map((k) => {
+    const v = answers[k];
+    return v === undefined || v === "" ? NaN : Number(v);
+  });
+  return values.every(Number.isFinite) ? values.reduce((a, b) => a + b, 0) / values.length : null;
 }
 
 const finiteOrNull = (x: number): number | null => (Number.isFinite(x) ? x : null);

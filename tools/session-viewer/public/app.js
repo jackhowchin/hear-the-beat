@@ -83,7 +83,7 @@ async function matrixView() {
       const stops = [0, 0.25, 0.5, 0.75, 1].map((t) => rgbCss(rampRgb(t))).join(", ");
       legend.replaceChildren(
         el("span", { text: "0" }), el("div", { class: "bar", style: `background: linear-gradient(90deg, ${stops})`, title: `starts at zero, ends at ${fmt(max, spec.decimals)}` }), el("span", { text: `${fmt(max, spec.decimals)}${spec.unit ? " " + spec.unit : ""}` }),
-        el("span", { text: `${spec.explain}.${spec.fixedMax === null ? " Scale runs from 0 to the largest value shown." : " Fixed 0 to 1 scale."}` }),
+        el("span", { text: `${spec.explain}.${spec.fixedMax === null ? " Scale runs from 0 to the largest value shown." : ` Fixed 0 to ${spec.fixedMax} scale.`}` }),
       );
     }
     const head1 = el("tr", {}, el("th"), el("th", { colspan: 2, class: "grp", text: "Practice" }), el("th", { colspan: 2, class: "grp", text: "Cue only (no clap)" }), el("th", { colspan: 5, class: "grp", text: "Blocks" }));
@@ -209,7 +209,11 @@ async function participantView(folder, wantSeg) {
   const info = await api(`/api/session?folder=${encodeURIComponent(folder)}`);
   const verdict = info.verdict;
   const when = info.startedIso ? new Date(info.startedIso).toLocaleString("sv-SE", { dateStyle: "short", timeStyle: "short" }) : "unknown date";
-  const formsLine = info.forms.length === 0 ? "no post-block forms" : info.forms.map((f) => `${f.segment}${f.modality ? ` (${CUE_NAME[f.modality]})` : ""}: follow ${f.follow ?? "?"}, intuitive ${f.intuitive ?? "?"}, distraction ${f.distraction ?? "?"}`).join("  |  ") + (info.preferred ? `  |  prefers ${info.preferred === "aud" ? "sound" : info.preferred === "hap" ? "vibration" : info.preferred}` : "");
+  const formsLine = info.forms.length === 0 ? "no post-block forms" : info.forms.map((f) => {
+        const shown = [["follow", f.follow], ["intuitive", f.intuitive], ["claps matched", f.clapsMatch], ["concentration", f.concentration], ["distraction", f.distraction], ["attention to beat", f.attentionSplit], ["steering affected", f.steering]].filter(([, v]) => v !== null && v !== undefined);
+        const tlx = f.tlxMean === null || f.tlxMean === undefined ? "" : `TLX mean ${f.tlxMean.toFixed(1)}`;
+        return `${f.segment}${f.modality ? ` (${CUE_NAME[f.modality]})` : ""}: ${[...shown.map(([k, v]) => `${k} ${v}`), tlx].filter(Boolean).join(", ")}`;
+      }).join("  |  ") + (info.preferred ? `  |  prefers ${info.preferred === "aud" ? "sound" : info.preferred === "hap" ? "vibration" : info.preferred}` : "");
   const cal = info.calibration;
   const calText = !cal ? "no calibration.json" : `pre-advance ${cal.preAdvanceMs ?? "?"} ms, ${cal.runs ?? "?"} calibration run(s), test-retest ${cal.testRetestPass === null ? "not run" : cal.testRetestPass ? "pass" : "fail"}, cue-only peaks sound ${cal.cueOnlyPeaks?.aud ?? "?"} / vibration ${cal.cueOnlyPeaks?.hap ?? "?"} (0 is clean)`;
 
