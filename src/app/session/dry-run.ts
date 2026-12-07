@@ -5,7 +5,7 @@
  *
  * It is dev tooling: it imports the fakes and is never loaded by the app.
  */
-import { FORM_ITEMS } from "../../shared/forms";
+import { postBlockItems, type BlockFormKind } from "../../shared/forms";
 import type { SegmentId } from "../../shared/ids";
 import type { Ports } from "../../shared/ports";
 import { SessionConductor, type ConductorSnapshot, type LoginRequest } from "./conductor";
@@ -53,11 +53,14 @@ export const EXTRA_END_ANSWERS: Record<string, number | string> = {
   comment: "rehearsal comment, with a comma and \"quotes\"",
 };
 
-/** `extras: false` is a participant who skips every optional item (an old-style submission). */
-export const answersFor = (form: "post_block" | "end", opts: { extras?: boolean } = {}): Record<string, number | string> =>
+/**
+ * `extras: false` is a participant who skips every optional item (an old-style submission). `blockKind` picks the
+ * items of a post-block form (contract v6); without it the original nine are answered.
+ */
+export const answersFor = (form: "post_block" | "end", opts: { extras?: boolean; blockKind?: BlockFormKind | null } = {}): Record<string, number | string> =>
   form === "end"
     ? { preferred_modality: "hap", preference_reason: "the vibration was easier to follow while playing", ...(opts.extras === false ? {} : EXTRA_END_ANSWERS) }
-    : Object.fromEntries(FORM_ITEMS.post_block.map((k, i) => [k, k.startsWith("rating_") ? 3 + (i % 3) : 20 + i * 5]));
+    : Object.fromEntries(postBlockItems(opts.blockKind).map((k, i) => [k, k.startsWith("rating_") ? 3 + (i % 3) : 20 + i * 5]));
 
 export function userAgent(): string {
   return "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36";
@@ -103,7 +106,7 @@ export async function autopilot(rig: FakeRig, conductor: SessionConductor, opts:
       continue;
     }
     if (snap.form) {
-      const r = conductor.submitForm(snap.form.kind, answersFor(snap.form.kind, { extras: opts.extras }));
+      const r = conductor.submitForm(snap.form.kind, answersFor(snap.form.kind, { extras: opts.extras, blockKind: snap.form.blockKind }));
       if (!r.ok) throw new Error(`form refused: ${r.error}`);
       await tick();
       continue;

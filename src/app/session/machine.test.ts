@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { DEFAULT_CONFIG } from "../../shared/config";
-import { FORM_ITEMS, RATING_ITEMS, TLX_ITEMS } from "../../shared/forms";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { DEFAULT_CONFIG, createConfig } from "../../shared/config";
+import { FORM_ITEMS, POST_BLOCK_ITEMS_BY_KIND, RATING_ITEMS, TLX_ITEMS } from "../../shared/forms";
+import { itemsOf } from "./form-model";
 import type { OperatorCommand } from "../../shared/protocols/operator";
 import {
   hasCompleted,
@@ -16,7 +17,10 @@ import {
   type StateName,
 } from "./machine";
 
-const cfg = DEFAULT_CONFIG;
+// The original flow (a form after the combined blocks only, the original nine items). The per-block flow (contract v6) is tested in the last describe block.
+const cfgLegacy = createConfig({ questionnaire: { afterEveryBlock: false } });
+let cfg = cfgLegacy;
+const cfgEvery = DEFAULT_CONFIG;
 
 /** Apply one action, expecting it to be accepted. */
 function must(s: SessionState, a: Action): { state: SessionState; effects: Effect[] } {
@@ -642,5 +646,79 @@ describe("transition table: every state against every operator command", () => {
         expect(logged.length, `${name}+${c}`).toBe(r.rejected ? 0 : 1);
       }
     }
+  });
+});
+
+describe("a questionnaire after every measured block (questionnaire.afterEveryBlock true, contract v6)", () => {
+  beforeEach(() => {
+    cfg = cfgEvery;
+  });
+  afterEach(() => {
+    cfg = cfgLegacy;
+  });
+  const KIND_OF: Record<string, string> = { B1: "game_alone", B2: "clap_alone", B3: "clap_alone", B4: "combined", B5: "combined" };
+
+  /** Walk to the end, submitting for each form exactly the items its block kind asks. */
+  function runEvery(s0: SessionState): { state: SessionState; effects: Effect[]; started: string[]; formAgenda: string[] } {
+    let s = s0;
+    const effects: Effect[] = [];
+    const formAgenda: string[] = [];
+    for (let guard = 0; guard < 80 && s.name !== "done"; guard++) {
+      let r;
+      if (s.name === "instructions" || s.name === "break") r = must(s, cmd("next"));
+      else if (s.name === "block_running") r = must(s, { type: "segment_ended", completed: true, reason: null });
+      else if (s.name === "post_block_form") {
+        const st = s.agenda[s.cursor]!;
+        if (st.kind !== "form") throw new Error("not a form step");
+        formAgenda.push(`${st.after}:${st.blockKind}`);
+        const answers = Object.fromEntries(itemsOf("post_block", st.blockKind).map((k) => [k, k.startsWith("tlx_") ? 40 : 5]));
+        r = must(s, { type: "form_submitted", form: "post_block", answers });
+      } else if (s.name === "end_form") r = must(s, { type: "form_submitted", form: "end", answers: goodEnd });
+      else throw new Error(`unexpected state ${s.name}`);
+      s = r.state;
+      effects.push(...r.effects);
+    }
+    return { state: s, effects, started: started(effects), formAgenda };
+  }
+
+  it("the agenda has a form after each of B1 to B5 (never after practice) and the end form, each with its block kind", () => {
+    for (const no of [7, 8]) {
+      const { state, formAgenda, effects, started: segs } = runEvery(toInstructions(no));
+      expect(segs).toEqual(["PR1#1", "PR2#1", "B1#1", "B2#1", "B3#1", "B4#1", "B5#1"]);
+      expect(formAgenda).toEqual(["B1:game_alone", "B2:clap_alone", "B3:clap_alone", "B4:combined", "B5:combined"]);
+      const forms = effects.filter((e) => e.type === "save_form") as { segment: string | null; attempt: number | null; answers: Record<string, unknown> }[];
+      expect(forms.map((f) => f.segment)).toEqual(["B1", "B2", "B3", "B4", "B5", null]);
+      expect(forms.map((f) => f.attempt)).toEqual([1, 1, 1, 1, 1, null]);
+      for (const f of forms.slice(0, 5)) expect(Object.keys(f.answers), String(f.segment)).toEqual([...POST_BLOCK_ITEMS_BY_KIND[KIND_OF[f.segment!] as keyof typeof POST_BLOCK_ITEMS_BY_KIND]]);
+      expect(state.endedAs).toBe("completed");
+    }
+  });
+
+  it("after B1 the participant gets a form before the break, then B2 follows as before", () => {
+    let s = toInstructions();
+    for (let i = 0; i < 12 && s.name !== "post_block_form"; i++) s = s.name === "block_running" ? must(s, { type: "segment_ended", completed: true, reason: null }).state : must(s, cmd("next")).state;
+    expect(s.current).toBeNull();
+    expect(s.lastEnded?.spec.id).toBe("B1");
+    expect(must(s, { type: "form_submitted", form: "post_block", answers: Object.fromEntries(TLX_ITEMS.map((k) => [k, 10])) }).state.name).toBe("break");
+  });
+
+  it("refuses a form that lacks an item of its block kind, and the original nine are not enough after B4", () => {
+    let s = toInstructions();
+    let guard = 0;
+    while (!(s.name === "post_block_form" && s.lastEnded?.spec.id === "B2") && guard++ < 40) {
+      s = s.name === "block_running" ? must(s, { type: "segment_ended", completed: true, reason: null }).state : s.name === "post_block_form" ? must(s, { type: "form_submitted", form: "post_block", answers: goodPostBlock() }).state : must(s, cmd("next")).state;
+    }
+    expect(s.lastEnded?.spec.id).toBe("B2");
+    const tlxOnly = Object.fromEntries(TLX_ITEMS.map((k) => [k, 10]));
+    expect(step(s, { type: "form_submitted", form: "post_block", answers: tlxOnly }, cfg).rejected).toMatch(/rating_claps_match is missing/);
+    const clap = Object.fromEntries(itemsOf("post_block", "clap_alone").map((k) => [k, 4]));
+    expect(must(s, { type: "form_submitted", form: "post_block", answers: clap }).effects.find((e) => e.type === "save_form")).toMatchObject({ segment: "B2", attempt: 1 });
+  });
+
+  it("with the flag false the same participant gets forms after B4 and B5 only (identical to before)", () => {
+    cfg = cfgLegacy;
+    const { formAgenda, effects } = runEvery(toInstructions());
+    expect(formAgenda).toEqual(["B4:undefined", "B5:undefined"]);
+    expect(effects.filter((e) => e.type === "save_form").map((f) => (f as { segment: string | null }).segment)).toEqual(["B4", "B5", null]);
   });
 });

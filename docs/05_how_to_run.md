@@ -82,9 +82,33 @@ Do these in order. The paper checklist has the physical items (lighting, belt, v
 
 The operator presses **Next** between segments. The participant screens, the breaks and the forms follow by themselves.
 The order is: practice (both cues, 30 s each, with the game), B1 game alone, B2 and B3 clapping alone, B4 and B5
-clapping and game together, a form after B4 and after B5, then the end form. Odd participant numbers start with
+clapping and game together, then the end form. A questionnaire follows each measured block, B1 to B5 (contract v6, see
+"Questionnaire length and the switch" below); there is none after practice. Odd participant numbers start with
 sound, even with vibration. The five measured blocks are **60 s** each (80 beats, the first 8 are lead-in and not
 analysed); the recording is 61 s.
+
+### Questionnaire length and the switch
+
+The three extra forms (after B1, B2 and B3) and the four extra items on the combined forms (contract v6) lengthen the
+session. Estimate, not measured: about 6 seconds per slider the first time and 4 to 8 seconds after that, so about
+40 s after B1, 60 s after B2 and after B3, and 90 s after B4 and after B5, about 340 s in all against about 120 s for
+the two original forms. That is **about 225 s (roughly 4 minutes, range 3 to 5) more per participant**: the visit
+estimate of about 19 minutes becomes about 23 minutes, inside a 30 minute slot. Measure it on the first real session
+(the time between `block_end` and the next `block_start` in `events.ndjson` includes the form and the break).
+
+If sessions run too long, switch back to the original plan (forms after B4 and B5 only, the original nine items):
+open the participant page with `?forms=combined` (for example `http://127.0.0.1:8080/?forms=combined`). The choice is
+recorded in the config snapshot of `session.json` (`questionnaire.afterEveryBlock`), and the validator judges each
+session by its own record: a session with the value false, or without it (every session before v6), needs only the B4
+and B5 forms; a session with true needs a form after every measured block. To change the default for all sessions,
+set `questionnaire.afterEveryBlock` in `src/shared/config/index.ts`. Decide before the first participant: do not mix the
+two plans in one participant group if it can be avoided.
+
+**If you use `?forms=combined`, use it on every page load of that session, including the reload after a crash.** A resume
+writes the config of the page that resumed into `session.json` and builds the rest of the agenda from it. Starting with
+`?forms=combined` and resuming without it (or the other way round) mixes the two plans inside one participant and makes
+the validator judge the session by the last value it saw (`FORM_MISSING` errors on a session that was run correctly).
+The safest practice is to leave the flag off for everyone, which is the default.
 
 What the participant sees and hears in a round (draft wording, see decision T13):
 
@@ -99,7 +123,10 @@ What the participant sees and hears in a round (draft wording, see decision T13)
   a clap line, a head with tilt arrows for a play line (both for "...and keep playing"), identical for sound and vibration
   (decision T19). Break screens show headphones or a phone and what to do next.
 - The questionnaires are sliders (decision T18). Every slider starts unanswered (no thumb, "Not answered") and Submit stays
-  disabled until all nine are answered; a press anywhere on a slider, or an arrow key, answers it.
+  disabled until every item of that form is answered; a press anywhere on a slider, or an arrow key, answers it. The form
+  is one scrolling page (the participant scrolls to reach Submit). After B1 (game alone) it holds the six NASA-TLX items,
+  after B2 and B3 (clapping alone) ten items, after B4 and B5 (combined) thirteen; the list is in
+  `docs/07_questionnaire_items.md`.
 - **One sync clap per session**, in the first practice round (PR1), about 3.5 beats after the beat starts, between two
   beats. It is a marker for lining up the separate video with the microphone recording (decision D12). The instructions
   screen tells the participant to clap once in that round. No analysis uses it. There is no sync clap in later segments.
@@ -124,6 +151,12 @@ at", and press Start. The head neutral and vibration check are done again, then 
 that has no completed attempt. Nothing already on disk is overwritten: a repeated block is the next attempt, and
 the analysis uses the last complete attempt. If the server was restarted, restart it with `npm run session` and
 resume the same way.
+
+**A crash while a form is open.** The form step is not re-entered on resume: the session continues at the break before the
+next block, and the form that was open is never asked, so the validator reports `FORM_MISSING` for that block. The only
+recovery in the rig is to resume at that block ("Resume an unfinished session at" that block), which records it again as
+the next attempt and asks its form after it. If re-recording is not acceptable, note the participant id and block for the
+analyst and have the participant answer that block's questions on paper. This is a known limit (decision T27).
 
 ## The status panel
 

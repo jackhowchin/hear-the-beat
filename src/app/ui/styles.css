@@ -52,8 +52,10 @@ input[type="text"], input[type="number"], select, textarea { background: #11151b
 /* Questionnaire sliders: a native range input with no default answer. The thumb is hidden until the participant
    answers (a pre-set thumb would anchor the answer), and the readout says "Not answered" until then. */
 .slider-item { --thumb: 2.1rem; --track: .5rem; }
-.slider-readout { text-align: right; min-height: 1.8rem; margin-bottom: .35rem; font-size: 1rem; color: var(--muted); }
-.slider-readout .readout.answered { color: var(--accent); font-weight: 700; font-size: 1.4rem; }
+/* The readout sits on the question's own line (it is shifted up by the height of the legend row, which is 1.8rem plus its .2rem margin, without moving what follows), so a form of up to 13 sliders stays short enough to scroll comfortably. */
+.slider-item legend { padding-right: 7.5rem; min-height: 1.8rem; margin-bottom: .2rem; }
+.slider-readout { height: 0; position: relative; top: -2rem; line-height: 1.8rem; text-align: right; font-size: 1rem; color: var(--muted); }
+.slider-readout .readout.answered { color: var(--accent); font-weight: 700; font-size: 1.3rem; }
 .slider-wrap { position: relative; }
 .slider { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: var(--thumb); margin: 0; padding: 0; background: transparent; cursor: pointer; touch-action: pan-y; }
 .slider::-webkit-slider-runnable-track { height: var(--track); border-radius: var(--track); background: #6b7687; }
@@ -77,6 +79,7 @@ input[type="text"], input[type="number"], select, textarea { background: #11151b
 .choice-card.no_preference:has(input:checked) { color: var(--fg); }
 /* Optional end-of-session items: a section heading, and choice rows with as many equal cards per line as fit. */
 .form-section { margin: 2.2rem 0 1rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 1.15rem; color: var(--muted); font-weight: 600; }
+.form-screen .section-note { margin: -.4rem 0 1.2rem; color: var(--muted); font-size: .98rem; }
 .choices.compact { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .6rem; }
 .choices.compact .choice-card { min-height: 3.2rem; font-size: 1.05rem; padding: .5rem .7rem; }
 /* Static line icons (icons.ts): the same size as the line they sit beside, never animated. */

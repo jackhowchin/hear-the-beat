@@ -32,12 +32,18 @@ export interface BlockSpec {
   hasClaps: boolean;
   /** The mic is recorded in every block, so each block has a raw WAV (see docs/contracts.md, ambiguity 3). */
   recordsMic: true;
-  /** A form follows (pre-study: after both combined blocks). */
+  /**
+   * A form follows this segment. With `questionnaire.afterEveryBlock` true (contract v6) that is every measured block B1 to
+   * B5; with it false, only the two combined blocks (pre-study). Never after practice, cue-only or calibration.
+   */
   formAfter: boolean;
 }
 
-/** B1 to B5 for an order group (decision A1). */
-export function blocksForOrderGroup(group: OrderGroup): readonly BlockSpec[] {
+/**
+ * B1 to B5 for an order group (decision A1). `formsAfterEveryBlock` (config `questionnaire.afterEveryBlock`, contract v6)
+ * says whether every block gets a form (true, the default) or only the combined blocks (false, the original plan).
+ */
+export function blocksForOrderGroup(group: OrderGroup, formsAfterEveryBlock = true): readonly BlockSpec[] {
   const first = firstModality(group);
   const second = otherModality(first);
   const mk = (id: BlockId, kind: BlockKind, modality: Modality | null): BlockSpec => ({
@@ -48,7 +54,7 @@ export function blocksForOrderGroup(group: OrderGroup): readonly BlockSpec[] {
     hasCue: modality !== null,
     hasClaps: kind === "clap_alone" || kind === "combined",
     recordsMic: true,
-    formAfter: kind === "combined",
+    formAfter: formsAfterEveryBlock ? true : kind === "combined",
   });
   return [
     mk("B1", "game_alone", null),

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { parseLogEvent, serializeEvent, type LogEvent } from "../../shared/events";
-import { FORMS_CSV_COLUMNS, OPTIONAL_END_ITEMS } from "../../shared/forms";
+import { FORMS_CSV_COLUMNS, NEW_RATING_ITEMS, OPTIONAL_END_ITEMS, POST_BLOCK_ITEMS_BY_KIND, FORM_ITEMS, blockFormKind } from "../../shared/forms";
 import { makeRunId } from "../../shared/ids";
 import { parseLoggerClientMsg, type DocPut } from "../../shared/protocols/logger";
 import { createEventBuilder } from "../../shared/events";
@@ -69,7 +69,7 @@ describe("scripted fake session, all blocks, every contract parser accepts it", 
     expect(parseLoggerClientMsg({ type: "pcm_end", run, segment: "B2", attempt: 1, chunk_count: 1, total_frames: 1 }).ok).toBe(true);
   });
 
-  it("writes block meta and beats for every segment, session.json with the hardware, and forms for B4, B5 and the end", async () => {
+  it("writes block meta and beats for every segment, session.json with the hardware, and a form for every block B1 to B5 and the end", async () => {
     const { rig } = await runDryRun({ participantNo: 7 });
     const docs = rig.logger.docs;
     const finalMeta = new Map<string, Extract<DocPut, { kind: "block_meta" }>>();
@@ -90,10 +90,28 @@ describe("scripted fake session, all blocks, every contract parser accepts it", 
     });
 
     const forms = docs.flatMap((d) => (d.kind === "form_row" ? [d] : []));
-    expect(forms.map((f) => `${f.segment}#${f.attempt}`)).toEqual(["B4#1", "B5#1", "null#null"]);
+    expect(forms.map((f) => `${f.segment}#${f.attempt}`)).toEqual(["B1#1", "B2#1", "B3#1", "B4#1", "B5#1", "null#null"]);
     const submitted = rig.logger.events.filter((e) => e.ev === "form_submitted");
-    expect(submitted.map((e) => (e.d as { form: string }).form)).toEqual(["post_block", "post_block", "end"]);
+    expect(submitted.map((e) => (e.d as { form: string }).form)).toEqual(["post_block", "post_block", "post_block", "post_block", "post_block", "end"]);
+    expect(submitted.map((e) => e.block)).toEqual(["B1", "B2", "B3", "B4", "B5", null]);
     for (const f of forms) for (const k of Object.keys(f.answers)) expect(FORMS_CSV_COLUMNS).toContain(k);
+    // Each block's form holds exactly the items of its block kind.
+    const kindOf: Record<string, string> = { B1: "game_alone", B2: "clap_alone", B3: "clap_alone", B4: "combined", B5: "combined" };
+    for (const f of forms.filter((x) => x.segment !== null)) {
+      expect(Object.keys(f.answers).sort(), String(f.segment)).toEqual([...POST_BLOCK_ITEMS_BY_KIND[blockFormKind(kindOf[f.segment!]!)!]].sort());
+    }
+    expect(Object.keys(forms[0]!.answers)).toHaveLength(6);
+    expect(Object.keys(forms[1]!.answers)).toHaveLength(10);
+    expect(Object.keys(forms[3]!.answers)).toHaveLength(13);
+  });
+
+  it("with questionnaire.afterEveryBlock false the session is the original one: forms for B4, B5 and the end, nine items each", async () => {
+    const { rig } = await runDryRun({ participantNo: 7, cfg: shortConfig({ questionnaire: { afterEveryBlock: false } }) });
+    const forms = rig.logger.docs.flatMap((d) => (d.kind === "form_row" ? [d] : []));
+    expect(forms.map((f) => `${f.segment}#${f.attempt}`)).toEqual(["B4#1", "B5#1", "null#null"]);
+    for (const f of forms.slice(0, 2)) expect(Object.keys(f.answers)).toEqual([...FORM_ITEMS.post_block]);
+    const session = [...rig.logger.docs].reverse().find((d) => d.kind === "session_json");
+    expect(session?.kind === "session_json" && (session.body as { config: { questionnaire: { afterEveryBlock: boolean } } }).config.questionnaire.afterEveryBlock).toBe(false);
   });
 
   it("the end form event and forms.csv carry the optional items when they are filled in, and only the required ones when skipped", async () => {
@@ -109,7 +127,8 @@ describe("scripted fake session, all blocks, every contract parser accepts it", 
       for (const [r, name, filled] of [[full, "P07_2026-12-09T13-02", true], [skipped, "P08_2026-12-09T13-02", false]] as const) {
         const csv = readFileSync(join(writeSessionFolder(r.rig, root, name), "forms.csv"), "utf8").split("\n");
         const head = csv[0]!.split(",");
-        expect(head.slice(-OPTIONAL_END_ITEMS.length)).toEqual([...OPTIONAL_END_ITEMS]);
+        expect(head.slice(-NEW_RATING_ITEMS.length)).toEqual([...NEW_RATING_ITEMS]);
+        expect(head.slice(-NEW_RATING_ITEMS.length - OPTIONAL_END_ITEMS.length, -NEW_RATING_ITEMS.length)).toEqual([...OPTIONAL_END_ITEMS]);
         const last = csv.filter((l) => l !== "").at(-1)!;
         expect(last.split(",").length >= head.length).toBe(true);
         expect(last.includes("2_to_5y")).toBe(filled);

@@ -3,6 +3,15 @@ import { DEFAULT_CONFIG, createConfig } from "../../shared/config";
 import { derivedOrderGroup } from "../../shared/plan";
 import { createPlanner, groupCounts, overrideNoteText, planSession, PlanError } from "./planner";
 
+describe("planSession: forms follow the config (contract v6)", () => {
+  it("puts a form after every block by default and after the combined blocks only with questionnaire.afterEveryBlock false", () => {
+    expect(planSession({ participant_no: 7 }).blocks.map((b) => b.formAfter)).toEqual([true, true, true, true, true]);
+    const legacy = planSession({ participant_no: 7 }, createConfig({ questionnaire: { afterEveryBlock: false } }));
+    expect(legacy.blocks.map((b) => b.formAfter)).toEqual([false, false, false, true, true]);
+    expect(legacy.practice.every((b) => !b.formAfter)).toBe(true);
+  });
+});
+
 describe("planSession: counterbalancing (decision D9)", () => {
   it("gives odd participant numbers sound first and even numbers vibration first", () => {
     for (let n = 1; n <= 16; n++) {

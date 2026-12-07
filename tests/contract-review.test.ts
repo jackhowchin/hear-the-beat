@@ -5,6 +5,7 @@ import {
   DEFAULT_CONFIG,
   FORMS_CSV_COLUMNS,
   FORM_ITEMS,
+  NEW_RATING_ITEMS,
   FORM_OPTIONAL_ITEMS,
   SEGMENT_NUMBERS,
   blockFileNames,
@@ -177,7 +178,7 @@ describe("shared form item keys", () => {
   it("appends the optional end items after the original columns and never requires them (v5)", () => {
     const original = ["segment", "attempt", "form", ...FORM_ITEMS.post_block, ...FORM_ITEMS.end];
     expect(FORMS_CSV_COLUMNS.slice(0, original.length)).toEqual(original);
-    expect(FORMS_CSV_COLUMNS.slice(original.length)).toEqual([...FORM_OPTIONAL_ITEMS.end]);
+    expect(FORMS_CSV_COLUMNS.slice(original.length)).toEqual([...FORM_OPTIONAL_ITEMS.end, ...NEW_RATING_ITEMS]); // v6 appends its four ratings after the v5 columns
     expect(FORM_OPTIONAL_ITEMS.end).toHaveLength(9);
     for (const k of FORM_OPTIONAL_ITEMS.end) expect(FORM_ITEMS.end).not.toContain(k);
     expect(missingFormItems("end", { preferred_modality: "aud", preference_reason: "x" })).toEqual([]);

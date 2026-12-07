@@ -51,7 +51,7 @@ export type DocPut =
   | { kind: "block_meta"; segment: SegmentId; attempt: Attempt; body: BlockMeta }
   | { kind: "beats"; segment: SegmentId; attempt: Attempt; rows: BeatRow[] }
   /**
-   * One row appended to forms.csv. `form` says which form it is: `post_block` (after B4 or B5, `segment` and
+   * One row appended to forms.csv. `form` says which form it is: `post_block` (after a measured block, B1 to B5 from contract v6 or B4 and B5 before it; `segment` and
    * `attempt` set), `end` (end of session, both null) or `demographics`. The server writes it as given and
    * refuses a `post_block` row without a segment. `answers` keys come from `forms.ts`.
    */

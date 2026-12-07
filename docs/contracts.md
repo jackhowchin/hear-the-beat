@@ -1,4 +1,4 @@
-# Contracts (v5, 2026-12-04)
+# Contracts (v6, 2026-12-07)
 
 The shared contracts of the rig. They live in `src/shared/` and are the only thing the lanes agree on.
 Code in a lane may change freely behind them. A contract changes only through this page (see "Changing a
@@ -86,7 +86,8 @@ the "can you feel this?" check, valid in setup and the preflight check only). `A
 `operator_preflight_answer` with that id) and `notice: string | null` (the last refusal in plain words, shown for
 `session.refusalVisibleMs`). Neither is parsed out of a link line.
 
-**Forms.** `put_doc` `form_row` carries `form`: `post_block` (after B4 or B5, with its `segment` and `attempt`),
+**Forms.** `put_doc` `form_row` carries `form`: `post_block` (after a measured block B1 to B5, or after B4 and B5 only when
+`questionnaire.afterEveryBlock` is false, see "Changes in v6"; with its `segment` and `attempt`),
 `end` (segment and attempt null) or `demographics`. The server writes the kind as given and refuses a `post_block`
 row without a segment. The `end` answers may also carry optional items (see "Changes in v5").
 
@@ -330,3 +331,35 @@ fixtures are untouched (`protocolVersion` stays 2; `tools/export-protocol-fixtur
    (`checkForm` rejects an out-of-range one); a blank one is simply left out.
 5. Privacy: an age band only, no name, no exact age. The answers stay in the local session folder like all other
    data.
+
+## Changes in v6 (a questionnaire after every measured block, 2026-12-07)
+
+Additive only. The phone protocol and the iOS fixtures are untouched: `protocolVersion` stays 2 and the output of
+`tools/export-protocol-fixtures.ts` does not change (its test passes). No event shape changes: still one
+`form_submitted` per form, with `form` `post_block` and the block in the event's `block`; the `form_row` shape is
+unchanged.
+
+1. New config group `questionnaire` with one tunable, `afterEveryBlock` (default true). It is part of the config
+   snapshot in `session.json` and the `config_snapshot` event. True: a form follows every measured block B1 to B5
+   (never practice, cue-only or calibration). False: forms only after the two combined blocks with the original nine
+   items, exactly as before v6. The URL flag `?forms=combined` sets it to false for one session.
+2. `blocks.ts`: `blocksForOrderGroup(group, formsAfterEveryBlock = true)` sets `formAfter` accordingly. The planner
+   passes the config value.
+3. `forms.ts` adds `LEGACY_RATING_ITEMS` (the original three), `NEW_RATING_ITEMS` (`rating_claps_match`,
+   `rating_concentration`, `rating_attention_split`, `rating_steering_affected`, integers 1 to 7), `RATING_ITEMS` (all
+   seven), `BlockFormKind`, `POST_BLOCK_ITEMS_BY_KIND`, `blockFormKind(kind)` and `postBlockItems(kind?)`. Required items per
+   block kind: game alone, the six TLX; clap alone, six TLX plus `rating_follow_beat`, `rating_cue_intuitive`,
+   `rating_claps_match`, `rating_concentration`; combined, those ten plus `rating_distraction`, `rating_attention_split`,
+   `rating_steering_affected`. `FORM_ITEMS.post_block` stays the ORIGINAL nine items and is what applies without a
+   block kind. `missingFormItems(form, answers, blockKind?)` takes the kind.
+4. `FORMS_CSV_COLUMNS` has the four new keys APPENDED after the v5 optional end items; every earlier column keeps its
+   position. A form that does not ask an item leaves its cell empty (the key is also absent from `answers_json`). A
+   `forms.csv` written before v6 has the shorter header and is read by column name.
+5. State machine: a post-block form agenda step carries an optional `blockKind` (present only when the flag is true),
+   and the conductor snapshot's `form` carries it (null when absent). The submit check and `cleanAnswers` use it.
+6. Validator: per-block forms and their keys are required only when the session's own config snapshot says
+   `questionnaire.afterEveryBlock` is true. A snapshot without the value (every session before v6) or with false keeps the
+   original rule: a form with the original nine keys after B4 and B5. The validator reads the value from the session's
+   `session.json`, never from today's default.
+7. The wording of the new items is a placeholder owned by the questionnaire lead; two left-hand labels are
+   reconstructions to confirm (see [07_questionnaire_items.md](07_questionnaire_items.md)).

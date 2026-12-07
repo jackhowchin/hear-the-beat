@@ -11,7 +11,7 @@ import path from "node:path";
 import { blocksForOrderGroup, cueOnlySpec, type BlockMeta, type BlockSpec, type OrderGroup } from "../../src/shared/blocks";
 import { DEFAULT_CONFIG, type Config } from "../../src/shared/config";
 import { parseLogEvent, type LogEvent } from "../../src/shared/events";
-import { missingFormItems } from "../../src/shared/forms";
+import { blockFormKind, missingFormItems } from "../../src/shared/forms";
 import type { Attempt, SegmentId } from "../../src/shared/ids";
 import { blockFileNames, blockFilePrefix, SESSION_DIRS, SESSION_FILES } from "../../src/shared/paths";
 import { expectedWavFrames } from "../../src/shared/schedule";
@@ -279,7 +279,11 @@ export async function validateSession(folder: string, options: ValidateOptions =
   }
 
   /* ---- every expected segment ---- */
-  const specs = table(orderGroup);
+  // Contract v6: a form after EVERY measured block, with the items of its block kind, only when this session's own
+  // config snapshot says so. A snapshot without the value (a session before v6) or with false keeps the original rule:
+  // a form with the original nine items after each combined block only.
+  const formsEveryBlock = session?.config?.questionnaire?.afterEveryBlock === true;
+  const specs = table(orderGroup, formsEveryBlock);
   for (const seg of expected) {
     const spec = specs.get(seg);
     if (!spec) {
@@ -322,7 +326,7 @@ export async function validateSession(folder: string, options: ValidateOptions =
       if (formsText !== null) c.err("MISSING", "FORM_MISSING", seg, `no post-block form for ${seg}`);
       continue;
     }
-    const missing = missingFormItems("post_block", answersOf(rows[rows.length - 1]!));
+    const missing = missingFormItems("post_block", answersOf(rows[rows.length - 1]!), formsEveryBlock ? blockFormKind(specs.get(seg)!.kind) : null);
     if (missing.length > 0) c.err("INVALID", "FORM_INCOMPLETE", seg, `form for ${seg} lacks ${missing.join(", ")}`);
   }
   if (full) {
@@ -336,9 +340,9 @@ export async function validateSession(folder: string, options: ValidateOptions =
   return finish();
 }
 
-function table(group: OrderGroup | null): Map<SegmentId, BlockSpec> {
+function table(group: OrderGroup | null, formsEveryBlock = false): Map<SegmentId, BlockSpec> {
   const m = new Map<SegmentId, BlockSpec>();
-  for (const b of blocksForOrderGroup(group ?? "aud_first")) m.set(b.id, b);
+  for (const b of blocksForOrderGroup(group ?? "aud_first", formsEveryBlock)) m.set(b.id, b);
   m.set("CO_aud", cueOnlySpec("aud"));
   m.set("CO_hap", cueOnlySpec("hap"));
   return m;

@@ -241,8 +241,8 @@ every session day.
 Run a whole session alone with `http://127.0.0.1:8080/?short=1` (12 second blocks, recorded as short in
 `session.json`) to learn the flow, then once at full length: at least one auditory and one vibration combined block
 with the game, head tracking, microphone and phone all real. A full-length session is now about 12 minutes of rounds
-plus setup (estimate, not measured; the whole visit is estimated at about 19 minutes with consent, belt fitting, video
-and debrief). Note the participant sees the draft round lines and a "Starting in 3, 2, 1" countdown, and the sync clap
+plus setup (estimate, not measured; the whole visit is estimated at about 23 minutes with consent, belt fitting, video,
+debrief and the five questionnaires). Note the participant sees the draft round lines and a "Starting in 3, 2, 1" countdown, and the sync clap
 happens once, in the first practice round. Watch the operator panel the whole time: game at 55 fps
 or more, webcam at 25 fps or more, no audio gaps, the phone staying ARMED. Then run the validator (Part 5).
 
@@ -264,7 +264,8 @@ reference during a session. In short:
    first and last session of the day. Odd participant numbers start with sound, even with vibration; a replacement
    for an excluded participant inherits that participant's group through the override box.
 5. Operator presses **Next** through setup (head neutral, vibration check with "can you feel this?", optional
-   calibration, the two cue-only recordings), then practice and the five blocks. Forms follow by themselves.
+   calibration, the two cue-only recordings), then practice and the five blocks. A questionnaire follows each measured
+   block (B1 to B5) by itself, then the end form.
 6. Participant leaves. Run the validator on the new folder. Copy the folder to the backup drive, and note the
    result and any odd event for that participant.
 
@@ -294,6 +295,7 @@ allows. Then:
 | Game difficulty | `game.obstacleSpawnAheadUnits`, `speedUnitsPerSecond`, `requiredChangesPerMinute` | 27 units ahead (2.25 s in view at 12 units per second; was 36, 3.0 s, then 60, 4.9 s; decisions T17 and T22), 12, 20 | Pilot: in the game-alone block, expect roughly 15 to 30 percent of obstacles hit for the developer (3 to 6 of 20) and about 20 percent for new participants; the dual-task blocks should be clearly higher but not near 100 percent. Floor 16 units (1.25 s): do not go below it. Shorter view distance is the main lever |
 | Audio output settle | `audio.outputSettle*` | 500 ms minimum render, 2 agreeing samples within 3 ms, 3 s timeout (decision T20) | Hardware run: each block start in `events.ndjson` follows `clock_audio` lines 50 ms apart and then `output_settle` with `settled: true` (about 610 ms); no `MAPPING_JUMP` warning from the validator |
 | Tolerated recording gap | `audio.pcmGapToleratedMs` | 10 ms (decision T21) | Watch for `PCM_GAP_TOLERATED` warnings; one is fine, several in one session means look at CPU load and other apps |
+| Questionnaire after every block | `questionnaire.afterEveryBlock` (URL flag `?forms=combined` sets it to false) | true | Group: true adds about 4 minutes per participant (docs/05); false is the original plan, forms after B4 and B5 only |
 | Block length | `timing.blockLengthMs` | 60000 ms | Group to confirm (deviation: the pre-study says 2 to 3 minutes; decided by Jack on 3 Dec, decision T12) |
 
 A tuned value is recorded automatically in `session.json` (the config snapshot), so the analysis always knows what
@@ -328,8 +330,8 @@ was used. Freeze the build on **Mon 7 Dec**: after that nothing changes except a
   exactly: the calibration measures it, which is why 3.2 and 3.6 matter.
 - `calibration.json` is rewritten on each page load and does not merge calibrations from an earlier page load of the
   same session (the raw `CAL*.wav` recordings stay on disk).
-- The post-block form wording, the three rating items and the NASA-TLX scale are placeholders until the group sends
-  the exact text (`src/app/ui/texts.ts`, `src/app/ui/form-labels.ts`). Paper forms remain the fallback.
+- The post-block form wording, the seven rating items (two left-hand labels reconstructed from Jan's form, to confirm
+  with him) and the NASA-TLX scale are placeholders until the group sends the exact text (`src/app/ui/texts.ts`, `src/app/ui/form-labels.ts`). Paper forms remain the fallback.
 - Consent wording must cover the audio and the video recordings; how the session video is recorded and where it
   lives is still the group's decision (see the decisions log, D12 and D17).
 - A live "your clap was caught" confirmation on screen is not built. It is planned for after the real microphone test

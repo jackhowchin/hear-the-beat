@@ -12,10 +12,12 @@ import {
   FORM_ITEMS,
   FORM_OPTIONAL_ITEMS,
   PREFERENCE_VALUES,
+  postBlockItems,
   RATING_ITEMS,
   RATING_SCALE,
   TLX_ITEMS,
   TLX_SCALE,
+  type BlockFormKind,
   type FormKind,
 } from "../../shared/forms";
 
@@ -43,17 +45,22 @@ function itemIsValid(key: string, v: unknown): boolean {
   return true;
 }
 
+/** Required keys of a form: for a post-block form the list of its block kind (the original nine without one). */
+const requiredItems = (form: Exclude<FormKind, "demographics">, blockKind?: BlockFormKind): readonly string[] =>
+  form === "post_block" ? postBlockItems(blockKind) : FORM_ITEMS[form];
+
 const isBlank = (v: unknown): boolean => v === undefined || v === null || (typeof v === "string" && v.trim().length === 0);
 
 /**
  * Is a submitted form complete and in range? Used to gate the submit button and again by the machine. Optional
- * items count only when answered: a blank one is skipped, a filled one must be in range.
+ * items count only when answered: a blank one is skipped, a filled one must be in range. For a post-block form,
+ * `blockKind` picks the required items (contract v6); without it the original nine items are required.
  */
-export function checkForm(form: FormKind, answers: Record<string, unknown>): FormCheck {
+export function checkForm(form: FormKind, answers: Record<string, unknown>, blockKind?: BlockFormKind): FormCheck {
   if (form === "demographics") return { ok: true, missing: [], invalid: [] };
   const missing: string[] = [];
   const invalid: string[] = [];
-  for (const key of FORM_ITEMS[form]) {
+  for (const key of requiredItems(form, blockKind)) {
     const v = answers[key];
     if (isBlank(v)) missing.push(key);
     else if (!itemIsValid(key, v)) invalid.push(key);
@@ -72,10 +79,10 @@ const oneLine = (v: string): string => v.replace(/[\r\n]+/g, " ").trim();
  * Keep only the keys of the form, trimming the written reason and the comment (each kept to one line): what is
  * logged and written to forms.csv. A skipped optional item (absent or blank) is left out, so its csv cell stays empty.
  */
-export function cleanAnswers(form: FormKind, answers: Record<string, unknown>): Answers {
+export function cleanAnswers(form: FormKind, answers: Record<string, unknown>, blockKind?: BlockFormKind): Answers {
   const out: Answers = {};
   if (form === "demographics") return out;
-  for (const k of FORM_ITEMS[form]) {
+  for (const k of requiredItems(form, blockKind)) {
     const v = answers[k];
     if (typeof v === "number") out[k] = v;
     else if (typeof v === "string") out[k] = k === "preference_reason" ? oneLine(v) : v;
@@ -90,4 +97,4 @@ export function cleanAnswers(form: FormKind, answers: Record<string, unknown>): 
 }
 
 /** Items of a form in display order. */
-export const itemsOf = (form: Exclude<FormKind, "demographics">): readonly string[] => FORM_ITEMS[form];
+export const itemsOf = (form: Exclude<FormKind, "demographics">, blockKind?: BlockFormKind): readonly string[] => requiredItems(form, blockKind);

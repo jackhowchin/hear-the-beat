@@ -11,7 +11,7 @@ import type { BlockSpec } from "../../shared/blocks";
 import type { EventDraft } from "../../shared/events";
 import type { Attempt, RunId, SegmentId } from "../../shared/ids";
 import { formatSessionStamp, isParticipantId } from "../../shared/paths";
-import type { FormKind } from "../../shared/forms";
+import type { BlockFormKind, FormKind } from "../../shared/forms";
 import type { PlanOverrideRequest, SessionPlan } from "../../shared/plan";
 import type { AppStatus, BlockState, BlockStatus, OperatorCommand, RelayedOperatorMsg } from "../../shared/protocols/operator";
 import type { AudioInfo, LinkStatus, Ports, TimerHandle, Unsubscribe } from "../../shared/ports";
@@ -82,7 +82,8 @@ export interface ConductorSnapshot {
   /** The last segment ended, and whether it completed. */
   lastEnded: { spec: BlockSpec; attempt: Attempt; completed: boolean } | null;
   flow: FlowSnapshot | null;
-  form: { kind: Exclude<FormKind, "demographics">; after: SegmentId | null } | null;
+  /** `blockKind` picks the items of a post-block form (null: the original nine items, `questionnaire.afterEveryBlock` false). */
+  form: { kind: Exclude<FormKind, "demographics">; after: SegmentId | null; blockKind: BlockFormKind | null } | null;
   endedAs: "completed" | "aborted" | null;
   /** One line per port and the operator link. For the setup screen only. */
   links: LinkStatus[];
@@ -353,7 +354,7 @@ export class SessionConductor {
       upcoming: upcomingSegment(m),
       lastEnded: m.lastEnded ? { spec: m.lastEnded.spec, attempt: m.lastEnded.attempt, completed: m.lastEnded.completed } : null,
       flow: m.name === "block_running" ? this.flowSnap : null,
-      form: (m.name === "post_block_form" || m.name === "end_form") && step?.kind === "form" ? { kind: step.form, after: step.after } : null,
+      form: (m.name === "post_block_form" || m.name === "end_form") && step?.kind === "form" ? { kind: step.form, after: step.after, blockKind: step.blockKind ?? null } : null,
       endedAs: m.endedAs,
       links: this.portLinks(),
       loginError: this.loginError,

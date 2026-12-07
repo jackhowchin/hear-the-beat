@@ -87,6 +87,18 @@ describe("URL flags", () => {
     expect(short.timing.blockLengthMs).toBe(12_000);
     expect(short.timing.beatIntervalMs).toBe(DEFAULT_CONFIG.timing.beatIntervalMs);
   });
+
+  it("?forms=combined switches the questionnaire back to the combined blocks only, and the default is a form after every block", () => {
+    expect(configFor(parseFlags("")).questionnaire.afterEveryBlock).toBe(true);
+    const back = configFor(parseFlags("?forms=combined"));
+    expect(back.questionnaire.afterEveryBlock).toBe(false);
+    expect(back.timing.blockLengthMs).toBe(DEFAULT_CONFIG.timing.blockLengthMs);
+    const both = configFor(parseFlags("?short=1&forms=combined"));
+    expect(both.questionnaire.afterEveryBlock).toBe(false);
+    expect(both.timing.blockLengthMs).toBe(12_000);
+    expect(parseFlags("?forms=everything").notes.join(" ")).toContain("?forms=everything ignored");
+    expect(DEFAULT_CONFIG.questionnaire.afterEveryBlock).toBe(true); // never mutated by the override
+  });
 });
 
 describe("composePorts", () => {

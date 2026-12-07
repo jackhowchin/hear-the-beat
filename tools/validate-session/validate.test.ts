@@ -433,3 +433,124 @@ describe("audio clock mapping and tolerated PCM gaps (warnings, never errors)", 
     expectFails(r, "GAP:PCM_GAP");
   });
 });
+
+describe("questionnaire per block kind (contract v6) and the old rules for older sessions", () => {
+  const LEGACY_KEYS = ["rating_follow_beat", "rating_cue_intuitive", "rating_distraction", "tlx_mental", "tlx_physical", "tlx_temporal", "tlx_performance", "tlx_effort", "tlx_frustration"];
+  const enc = (rows: string[][]): string => rows.map((r) => r.map((c) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(",")).join("\n") + "\n";
+
+  /** Rewrite the post-block rows of forms.csv: `edit` gets the segment and its answers and returns the new answers, or null to drop the row. Both the columns and answers_json are rewritten. */
+  async function rewriteForms(dir: string, edit: (segment: string, answers: Record<string, unknown>) => Record<string, unknown> | null): Promise<void> {
+    const [head, ...rows] = parseCsv(await fsp.readFile(path.join(dir, "forms.csv"), "utf8"));
+    const seg = head!.indexOf("segment");
+    const form = head!.indexOf("form");
+    const aj = head!.indexOf("answers_json");
+    const out: string[][] = [];
+    for (const r of rows.filter((x) => x.length > 1)) {
+      if (r[form] !== "post_block") {
+        out.push(r);
+        continue;
+      }
+      const next = edit(r[seg]!, JSON.parse(r[aj]!));
+      if (next === null) continue;
+      const cells = head!.map((h) => (h === "answers_json" ? JSON.stringify(next) : h in next ? String(next[h]) : ["segment", "attempt", "form"].includes(h) ? r[head!.indexOf(h)]! : ""));
+      out.push(cells);
+    }
+    await fsp.writeFile(path.join(dir, "forms.csv"), enc([head!, ...out]));
+  }
+  async function setFlag(dir: string, value: boolean | "absent"): Promise<void> {
+    const p = path.join(dir, "session.json");
+    const s = JSON.parse(await fsp.readFile(p, "utf8"));
+    if (value === "absent") delete s.config.questionnaire;
+    else s.config.questionnaire = { afterEveryBlock: value };
+    await fsp.writeFile(p, JSON.stringify(s, null, 2));
+  }
+  const without = (a: Record<string, unknown>, ...keys: string[]): Record<string, unknown> => Object.fromEntries(Object.entries(a).filter(([k]) => !keys.includes(k)));
+  const messages = (r: ValidationReport): string => r.problems.map((p) => `${p.code} ${p.where} ${p.message}`).join("\n");
+
+  it("the good session (flag true) has the per-kind forms and passes: TLX only after B1, nine and thirteen items elsewhere", async () => {
+    const forms = parseCsv(await fsp.readFile(path.join(good, "forms.csv"), "utf8"));
+    const aj = forms[0]!.indexOf("answers_json");
+    const seg = forms[0]!.indexOf("segment");
+    const counts = Object.fromEntries(forms.slice(1).filter((r) => r.length > 1 && r[forms[0]!.indexOf("form")] === "post_block").map((r) => [r[seg], Object.keys(JSON.parse(r[aj]!)).length]));
+    expect(counts).toEqual({ B1: 6, B2: 10, B3: 10, B4: 13, B5: 13 });
+    expect(JSON.parse(await fsp.readFile(path.join(good, "session.json"), "utf8")).config.questionnaire.afterEveryBlock).toBe(true);
+    const r = await validateSession(good);
+    expect(r.ok, formatReport(r)).toBe(true);
+  });
+
+  it("flag true: a missing form after B1, B2 or B3 fails (before v6 only B4 and B5 had one)", async () => {
+    for (const gone of ["B1", "B2", "B3"]) {
+      const dir = await copyGood();
+      await rewriteForms(dir, (s, a) => (s === gone ? null : a));
+      const r = await validateSession(dir);
+      expectFails(r, "MISSING:FORM_MISSING");
+      expect(messages(r)).toContain(gone);
+    }
+  });
+
+  it("flag true: each new key is required exactly where its block kind needs it", async () => {
+    const cases: [string, string][] = [
+      ["B2", "rating_claps_match"],
+      ["B3", "rating_concentration"],
+      ["B4", "rating_attention_split"],
+      ["B5", "rating_steering_affected"],
+      ["B4", "rating_distraction"],
+      ["B1", "tlx_frustration"],
+    ];
+    for (const [segment, key] of cases) {
+      const dir = await copyGood();
+      await rewriteForms(dir, (s, a) => (s === segment ? without(a, key) : a));
+      const r = await validateSession(dir);
+      expectFails(r, "INVALID:FORM_INCOMPLETE");
+      expect(messages(r), `${segment} lacks ${key}`).toContain(`form for ${segment} lacks ${key}`);
+    }
+  });
+
+  it("flag true: keys that belong to another block kind are not required (B1 and B2 need no distraction items)", async () => {
+    const dir = await copyGood();
+    await rewriteForms(dir, (s, a) => (s === "B1" ? without(a, "rating_follow_beat") : s === "B2" ? without(a, "rating_distraction", "rating_attention_split", "rating_steering_affected") : a));
+    const r = await validateSession(dir);
+    expect(r.ok, formatReport(r)).toBe(true);
+  });
+
+  it("an older session (flag absent): forms only after B4 and B5 with the nine original keys pass, and B1 to B3 need none", async () => {
+    const dir = await copyGood();
+    await setFlag(dir, "absent");
+    await rewriteForms(dir, (s, a) => (["B4", "B5"].includes(s) ? Object.fromEntries(LEGACY_KEYS.map((k) => [k, a[k]])) : null));
+    const r = await validateSession(dir);
+    expect(r.ok, formatReport(r)).toBe(true);
+    expect(r.problems).toEqual([]);
+  });
+
+  it("an older session: the original nine keys are still enforced after B4 and B5, and a missing B4 form still fails", async () => {
+    const a = await copyGood();
+    await setFlag(a, "absent");
+    await rewriteForms(a, (s, ans) => (["B4", "B5"].includes(s) ? without(Object.fromEntries(LEGACY_KEYS.map((k) => [k, ans[k]])), s === "B4" ? "tlx_effort" : "none") : null));
+    expectFails(await validateSession(a), "INVALID:FORM_INCOMPLETE");
+    const b = await copyGood();
+    await setFlag(b, "absent");
+    await rewriteForms(b, (s, ans) => (s === "B5" ? Object.fromEntries(LEGACY_KEYS.map((k) => [k, ans[k]])) : null));
+    expectFails(await validateSession(b), "MISSING:FORM_MISSING");
+  });
+
+  it("flag false is the original rule too: only B4 and B5 forms, the new keys tolerated if present", async () => {
+    const dir = await copyGood();
+    await setFlag(dir, false);
+    await rewriteForms(dir, (s, a) => (["B4", "B5"].includes(s) ? a : null));
+    const r = await validateSession(dir);
+    expect(r.ok, formatReport(r)).toBe(true);
+  });
+
+  it("a session without the flag does not need the new keys: the per-block forms with extra keys are tolerated", async () => {
+    const dir = await copyGood();
+    await setFlag(dir, "absent");
+    const r = await validateSession(dir);
+    expect(r.ok, formatReport(r)).toBe(true);
+  });
+
+  it("the forms.csv header of the good session has the four new columns appended after the optional end items", async () => {
+    const head = parseCsv(await fsp.readFile(path.join(good, "forms.csv"), "utf8"))[0]!;
+    expect(head.slice(-5)).toEqual(["rating_claps_match", "rating_concentration", "rating_attention_split", "rating_steering_affected", "answers_json"]);
+    expect(head.indexOf("comment")).toBe(head.indexOf("rating_claps_match") - 1);
+  });
+});

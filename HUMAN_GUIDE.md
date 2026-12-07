@@ -168,10 +168,13 @@ Do these in order. Tick them on the paper checklist.
    "attempt 2" and nothing is overwritten.
 5. Do not touch the phone during a session. Do not type in the note box during a block (the keyboard reaches the microphone). The quick note buttons are fine.
 6. If something goes wrong and you must stop: **Abort** (two taps). The block is kept on disk as an incomplete attempt.
-7. The participant's whole visit is estimated at about 19 minutes with consent, belt fitting and debrief; the rounds alone are about 12 minutes.
+7. The participant's whole visit is estimated at about 23 minutes with consent, belt fitting, debrief and the questionnaire after each of the five blocks (estimate, not measured); the rounds alone are about 12 minutes. If it runs too long, open the participant page with `?forms=combined` to ask the questionnaires after the two combined blocks only.
 
 If the page is closed by accident or the laptop restarts: start `npm run session` again, open the participant page, type the **same** id, tick
-**Resume an unfinished session at** and press **Start**. Nothing already on disk is overwritten.
+**Resume an unfinished session at** and press **Start**. Nothing already on disk is overwritten. Two rules: (1) open the page with
+the **same address** as before (if the session was started with `?forms=combined`, keep that on the resume too; the default needs
+nothing); (2) if the page closed **while a questionnaire was open**, that questionnaire is not asked again after the resume: resume
+at **that block** (it is recorded again and its questionnaire follows), or tell the analyst which participant and block are missing.
 
 ## After each participant
 

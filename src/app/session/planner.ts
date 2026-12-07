@@ -57,7 +57,7 @@ export function planSession(input: PlanInput, cfg: Config = DEFAULT_CONFIG): Ses
     group_source: override ? "override" : "derived",
     override,
     practice: practiceForOrderGroup(order_group),
-    blocks: blocksForOrderGroup(order_group),
+    blocks: blocksForOrderGroup(order_group, cfg.questionnaire.afterEveryBlock),
     seeds: { practice: cfg.game.practiceSeed, main: cfg.game.mainSeed },
   };
 }

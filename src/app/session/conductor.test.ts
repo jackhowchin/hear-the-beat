@@ -5,7 +5,7 @@ import { SessionConductor, participantNoFromId } from "./conductor";
 import { DEFAULT_CONFIG } from "../../shared/config";
 import { FAKE_SOURCES, answersFor, autopilot, startDryRun } from "./dry-run";
 import type { AppOperatorTransport } from "./operator-transport";
-import { tick } from "./test-rig";
+import { shortConfig, tick } from "./test-rig";
 
 class StubOperator implements AppOperatorTransport {
   published: AppStatus[] = [];
@@ -325,12 +325,24 @@ describe("a phone that drops out during a haptic block", () => {
 });
 
 describe("forms through the conductor", () => {
-  it("keeps the form open on an incomplete answer and closes it on a complete one", async () => {
+  it("keeps the first form (after B1, TLX only) open on an incomplete answer and closes it on a complete one", async () => {
     const { rig, conductor } = await startDryRun();
     await conductor.login({ participant_id: "P07" });
     await autopilot(rig, conductor, { until: (s) => s.state === "post_block_form" });
     const snap = conductor.snapshot();
-    expect(snap.form).toEqual({ kind: "post_block", after: "B4" });
+    expect(snap.form).toEqual({ kind: "post_block", after: "B1", blockKind: "game_alone" });
+    expect(conductor.submitForm("post_block", { tlx_mental: 40 }).ok).toBe(false);
+    expect(conductor.snapshot().state).toBe("post_block_form");
+    expect(conductor.submitForm("post_block", answersFor("post_block", { blockKind: "game_alone" })).ok).toBe(true);
+    expect(conductor.snapshot().state).toBe("break");
+  });
+
+  it("with questionnaire.afterEveryBlock false the first form is the original one after B4", async () => {
+    const { rig, conductor } = await startDryRun({ cfg: shortConfig({ questionnaire: { afterEveryBlock: false } }) });
+    await conductor.login({ participant_id: "P07" });
+    await autopilot(rig, conductor, { until: (s) => s.state === "post_block_form" });
+    const snap = conductor.snapshot();
+    expect(snap.form).toEqual({ kind: "post_block", after: "B4", blockKind: null });
     const bad = conductor.submitForm("post_block", { rating_follow_beat: 4 });
     expect(bad.ok).toBe(false);
     expect(conductor.snapshot().state).toBe("post_block_form");

@@ -16,7 +16,35 @@ export const RATING_LABELS: Record<(typeof RATING_ITEMS)[number], ScaleItem> = {
   rating_follow_beat: { key: "rating_follow_beat", label: "It was easy to keep in time with the beat.", low: "Strongly disagree", high: "Strongly agree" },
   rating_cue_intuitive: { key: "rating_cue_intuitive", label: "The beat felt natural to follow.", low: "Strongly disagree", high: "Strongly agree" },
   rating_distraction: { key: "rating_distraction", label: "The beat distracted me from the game.", low: "Strongly disagree", high: "Strongly agree" },
+  // The four below (contract v6) follow the group's Google Forms. Wording and end labels are placeholders owned by the
+  // questionnaire lead.
+  rating_claps_match: { key: "rating_claps_match", label: "How well do you think your claps matched the beat?", low: "Not well at all", high: "Very well" },
+  // RECONSTRUCTED end label: the left label is cut off in the source PDF after "Did i". To confirm with Jan.
+  rating_concentration: { key: "rating_concentration", label: "How much did you have to concentrate to follow the beat?", low: "Did it without thinking", high: "Had to give my full attention to it" },
+  // RECONSTRUCTED end label: the left label is cut off in the source PDF after "All". To confirm with Jan.
+  rating_attention_split: {
+    key: "rating_attention_split",
+    label: "How much of your attention went to following the beat compared to playing the game?",
+    low: "All my attention went to the game",
+    high: "All my attention went to following the beat",
+  },
+  rating_steering_affected: { key: "rating_steering_affected", label: "How much did following the beat affect your steering in the game?", low: "Not at all", high: "Very much" },
 };
+
+/**
+ * Section headings of the post-block form when it has the per-kind items (contract v6). The description is Jan's own
+ * wording: the rating directions differ between items, so the participant is told to read them.
+ */
+export const BLOCK_SECTIONS = {
+  beat: {
+    heading: "Following the beat",
+    description: "The following section asks you questions on a scale of 1 to 7. Please read the questions carefully and mind the direction of the rating.",
+  },
+  distraction: { heading: "Distraction" },
+} as const;
+
+/** The combined-block-only ratings, shown under their own heading after the beat ratings. */
+export const DISTRACTION_SECTION_ITEMS: readonly string[] = ["rating_distraction", "rating_attention_split", "rating_steering_affected"];
 
 export const TLX_LABELS: Record<(typeof TLX_ITEMS)[number], ScaleItem> = {
   tlx_mental: { key: "tlx_mental", label: "Mental demand: how mentally demanding was the task?", low: "Very low", high: "Very high" },

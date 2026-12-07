@@ -4,11 +4,12 @@ import { screenFor, screenKey, type Screen } from "./screens";
 import { TEXT } from "./texts";
 import { RATING_LABELS, TLX_LABELS, TLX_VALUES, RATING_VALUES, COMFORT_LABELS, DEMOGRAPHIC_CHOICES, COMMENT_QUESTION, OPTIONAL_END_HINT, OPTIONAL_SECTION_HEADINGS } from "./form-labels";
 import { COMFORT_ITEMS, DEMOGRAPHIC_ITEMS, DEMOGRAPHIC_VALUES, RATING_ITEMS, TLX_ITEMS } from "../../shared/forms";
+import { createConfig, type Config } from "../../shared/config";
 import { checkForm } from "../session/form-model";
 
 /** Walk a whole session and collect the screen seen at every step. */
-async function collect(participant = "P07") {
-  const { rig, conductor } = await startDryRun();
+async function collect(participant = "P07", cfg?: Config) {
+  const { rig, conductor } = await startDryRun(cfg ? { cfg } : {});
   const seen: { screen: Screen; spec: string | null; flow: string | null }[] = [];
   const record = () => {
     const snap = conductor.snapshot();
@@ -104,10 +105,19 @@ describe("participant screens", () => {
     expect(breaks.some((n) => n === "Clap along with the vibration from the phone. Nothing happens on the screen.")).toBe(true);
   });
 
-  it("opens the post-block form after B4 and B5 and the end form last, then never rebuilds a form on a status update", async () => {
+  it("opens a post-block form after every block B1 to B5 and the end form last, then never rebuilds a form on a status update", async () => {
     const { seen } = await collect();
     const forms = seen.filter((s) => s.screen.kind === "form").map((s) => screenKey(s.screen));
+    expect([...new Set(forms)]).toEqual(["form:post_block:B1", "form:post_block:B2", "form:post_block:B3", "form:post_block:B4", "form:post_block:B5", "form:end:-"]);
+    const kinds = seen.flatMap((s) => (s.screen.kind === "form" && s.screen.form === "post_block" ? [`${s.screen.after}:${s.screen.blockKind}`] : []));
+    expect([...new Set(kinds)]).toEqual(["B1:game_alone", "B2:clap_alone", "B3:clap_alone", "B4:combined", "B5:combined"]);
+  });
+
+  it("with questionnaire.afterEveryBlock false it opens the original forms after B4 and B5 only, with no block kind", async () => {
+    const { seen } = await collect("P07", createConfig({ timing: { blockLengthMs: 12_000, practiceLengthMs: 6000, cueOnlyBeats: 8 }, questionnaire: { afterEveryBlock: false } }));
+    const forms = seen.filter((s) => s.screen.kind === "form").map((s) => screenKey(s.screen));
     expect([...new Set(forms)]).toEqual(["form:post_block:B4", "form:post_block:B5", "form:end:-"]);
+    for (const s of seen) if (s.screen.kind === "form" && s.screen.form === "post_block") expect(s.screen.blockKind).toBeNull();
   });
 
   it("uses the wording file and has no em dash in any participant text", () => {

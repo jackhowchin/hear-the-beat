@@ -6,6 +6,7 @@
 import { promises as fsp } from "node:fs";
 import { cueOnlySpec, blocksForOrderGroup, type BlockMeta, type BlockSpec } from "../../shared/blocks";
 import type { Config } from "../../shared/config";
+import { blockFormKind, postBlockItems } from "../../shared/forms";
 import type { EventDraft } from "../../shared/events";
 import { derivedOrderGroup } from "../../shared/plan";
 import type { Attempt, RunId } from "../../shared/ids";
@@ -205,8 +206,15 @@ export async function recordSegment(app: FakeApp, plan: SegPlan, cfg = TEST_CFG)
   await client.putDoc({ kind: "block_meta", segment: spec.id, attempt, body: finalMeta });
   const done = await client.endPcm({ segment: spec.id, attempt, chunk_count: sent, total_frames: framesSent });
   if (!done.ok && !aborted) throw new Error(`pcm_done not ok for ${spec.id}: ${JSON.stringify(done)}`);
-  if (spec.formAfter && !aborted) {
-    const answers = { rating_follow_beat: 5, rating_cue_intuitive: 6, rating_distraction: 2, tlx_mental: 40, tlx_physical: 20, tlx_temporal: 30, tlx_performance: 70, tlx_effort: 45, tlx_frustration: 15 };
+  // Items of this block's form: its kind's list when forms follow every block, the original nine after a combined block when not.
+  const formKind = cfg.questionnaire.afterEveryBlock ? blockFormKind(spec.kind) : null;
+  const wantsForm = cfg.questionnaire.afterEveryBlock ? formKind !== null : spec.kind === "combined";
+  if (wantsForm && !aborted) {
+    const values: Record<string, number> = {
+      rating_follow_beat: 5, rating_cue_intuitive: 6, rating_distraction: 2, rating_claps_match: 4, rating_concentration: 3, rating_attention_split: 5, rating_steering_affected: 2,
+      tlx_mental: 40, tlx_physical: 20, tlx_temporal: 30, tlx_performance: 70, tlx_effort: 45, tlx_frustration: 15,
+    };
+    const answers = Object.fromEntries(postBlockItems(formKind).map((k) => [k, values[k]!]));
     client.log(draft({ block: spec.id, attempt, t: masterMs(tEnd + 100), src: "ui", ev: "form_submitted", d: { form: "post_block", answers } }));
     await client.putDoc({ kind: "form_row", form: "post_block", segment: spec.id, attempt, answers });
   }

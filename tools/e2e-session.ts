@@ -16,7 +16,7 @@
  *   --reload-after <B3>          after that block, reload the participant tab and log in again with resume
  *   --fake-mic-file <wav>        play this file as the fake microphone
  *   --timeout-min <n>            give up after this many minutes (default 60)
- *   --screenshot-dir <dir>       at the end form, save 1280x800 screenshots of it (top, then scrolled to the bottom) to <dir>
+ *   --screenshot-dir <dir>       for the end form and each kind of post-block form, save 1280x800 screenshots (top, then scrolled to the bottom) to <dir>
  *   --skip-extras                leave every optional end-of-session item unanswered (default: fill them in)
  *   --keep-open                  leave the browsers running at the end (default: close them)
  *
@@ -180,7 +180,7 @@ async function main(): Promise<number> {
     let runningSince: { seg: string; at: number } | null = null;
     const completed = new Set<string>();
     let reloaded = false;
-    let shotDone = false;
+    const shotKeys = new Set<string>();
     const consoleSeen = { participant: 0 };
 
     while (Date.now() < deadline) {
@@ -229,18 +229,28 @@ async function main(): Promise<number> {
       // The participant answers a form.
       const screen = await participant.eval<string>("document.getElementById('overlay').dataset.screen").catch(() => "");
       if (screen === "form") {
-        if (args.screenshotDir && !shotDone && (await participant.eval<boolean>("!!document.querySelector('.item[data-item=preferred_modality]')"))) {
-          shotDone = true;
+        // One pair of screenshots (top, scrolled to the bottom) per distinct form: the end form, and each post-block form
+        // by its number of items (game alone 6, clap alone 10, combined 13).
+        const items = await participant.eval<string>("[...document.querySelectorAll('.item[data-item]')].map((e) => e.dataset.item).join(',')").catch(() => "");
+        if (args.screenshotDir && items !== "" && !shotKeys.has(items)) {
+          shotKeys.add(items);
+          const name = items.includes("preferred_modality") ? "questionnaire-end" : `questionnaire-block-${items.split(",").length}-items`;
           await participant.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
           const shot = async (n: number): Promise<void> => {
             const r = await participant.send<{ data: string }>("Page.captureScreenshot", { format: "png" });
             fs.mkdirSync(args.screenshotDir!, { recursive: true });
-            fs.writeFileSync(path.join(args.screenshotDir!, `questionnaire-end-${n}.png`), Buffer.from(r.data, "base64"));
-            say(`screenshot questionnaire-end-${n}.png`);
+            fs.writeFileSync(path.join(args.screenshotDir!, `${name}-${n}.png`), Buffer.from(r.data, "base64"));
+            say(`screenshot ${name}-${n}.png`);
           };
           await participant.eval("document.getElementById('overlay').scrollTo(0, 0)");
           await sleep(300);
           await shot(1);
+          // Where a "Following the beat" section starts (post-block forms with beat items), so its heading and note are on record.
+          if (await participant.eval<boolean>("!!document.querySelector('#overlay .section-note')")) {
+            await participant.eval("document.querySelector('#overlay .form-section').scrollIntoView({ block: 'start' })");
+            await sleep(300);
+            await shot(3);
+          }
           await participant.eval("document.getElementById('overlay').scrollTo(0, 100000)");
           await sleep(300);
           await shot(2);

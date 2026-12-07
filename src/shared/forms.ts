@@ -7,8 +7,16 @@
 
 export type FormKind = "post_block" | "end" | "demographics";
 
-/** The three 1 to 7 ratings after each combined block (pre-study section 3). */
-export const RATING_ITEMS = ["rating_follow_beat", "rating_cue_intuitive", "rating_distraction"] as const;
+/** The three 1 to 7 ratings the original post-block form asked after each combined block (pre-study section 3). */
+export const LEGACY_RATING_ITEMS = ["rating_follow_beat", "rating_cue_intuitive", "rating_distraction"] as const;
+/**
+ * Four more 1 to 7 ratings added in contract v6 from the group's Google Forms (see `docs/07_questionnaire_items.md`):
+ * how well the claps matched the beat, how much concentration the beat needed, where the attention went (game or beat)
+ * and how much following the beat affected steering. Which of them a block's form asks depends on the block kind.
+ */
+export const NEW_RATING_ITEMS = ["rating_claps_match", "rating_concentration", "rating_attention_split", "rating_steering_affected"] as const;
+/** Every 1 to 7 rating key, for validation and labels. */
+export const RATING_ITEMS = [...LEGACY_RATING_ITEMS, ...NEW_RATING_ITEMS] as const;
 export const RATING_SCALE = { min: 1, max: 7 } as const;
 
 /** NASA-TLX subscales, in the standard order. Scale range is a placeholder (0 to 100). */
@@ -42,9 +50,45 @@ export const COMMENT_ITEM = "comment";
 export const COMMENT_MAX_CHARS = 1000;
 export const OPTIONAL_END_ITEMS: readonly string[] = [...COMFORT_ITEMS, ...DEMOGRAPHIC_ITEMS, COMMENT_ITEM];
 
-/** Required keys per form. Demographics keys are owned by the questionnaire lead and not fixed here yet. */
+/** The measured block kinds that can have a form after them: game alone, clap alone, combined. */
+export type BlockFormKind = "game_alone" | "clap_alone" | "combined";
+
+/**
+ * Required keys of the form after a block, by block kind (contract v6, `questionnaire.afterEveryBlock` true). NASA-TLX first,
+ * then the beat items in the order the participant sees them. Game alone has no beat, so it gets TLX only; the
+ * distraction, attention split and steering items need both the beat and the game, so only the combined blocks have them.
+ */
+export const POST_BLOCK_ITEMS_BY_KIND: Record<BlockFormKind, readonly string[]> = {
+  game_alone: [...TLX_ITEMS],
+  clap_alone: [...TLX_ITEMS, "rating_follow_beat", "rating_cue_intuitive", "rating_claps_match", "rating_concentration"],
+  combined: [
+    ...TLX_ITEMS,
+    "rating_follow_beat",
+    "rating_cue_intuitive",
+    "rating_claps_match",
+    "rating_concentration",
+    "rating_distraction",
+    "rating_attention_split",
+    "rating_steering_affected",
+  ],
+};
+
+/** The form kind a segment's block kind maps to, or null for practice, cue-only and calibration (no form after them). */
+export function blockFormKind(kind: string): BlockFormKind | null {
+  return kind === "game_alone" || kind === "clap_alone" || kind === "combined" ? kind : null;
+}
+
+/**
+ * Required keys of a post-block form. With a block kind: that kind's list. Without one: the ORIGINAL nine items
+ * (three ratings and six TLX), which is what a session with `questionnaire.afterEveryBlock` false (or recorded before v6) asks.
+ */
+export function postBlockItems(blockKind?: BlockFormKind | null): readonly string[] {
+  return blockKind ? POST_BLOCK_ITEMS_BY_KIND[blockKind] : FORM_ITEMS.post_block;
+}
+
+/** Required keys per form. `post_block` here is the ORIGINAL nine items (see `postBlockItems` for the per-kind lists). */
 export const FORM_ITEMS: { post_block: readonly string[]; end: readonly string[] } = {
-  post_block: [...RATING_ITEMS, ...TLX_ITEMS],
+  post_block: [...LEGACY_RATING_ITEMS, ...TLX_ITEMS],
   end: [...PREFERENCE_ITEMS],
 };
 
@@ -56,12 +100,14 @@ export const FORM_OPTIONAL_ITEMS: { post_block: readonly string[]; end: readonly
 
 /**
  * Column order of `forms.csv`: segment, attempt, form, then one column per item key in this order. The optional
- * end items are APPENDED after the original columns, so an older file's columns keep their positions.
+ * end items are APPENDED after the original columns, and the four v6 ratings after those, so an older file's columns
+ * keep their positions and an older file (shorter header) is read by column name.
  */
-export const FORMS_CSV_COLUMNS = ["segment", "attempt", "form", ...FORM_ITEMS.post_block, ...FORM_ITEMS.end, ...FORM_OPTIONAL_ITEMS.end] as const;
+export const FORMS_CSV_COLUMNS = ["segment", "attempt", "form", ...FORM_ITEMS.post_block, ...FORM_ITEMS.end, ...FORM_OPTIONAL_ITEMS.end, ...NEW_RATING_ITEMS] as const;
 
 /** Missing REQUIRED keys for a submitted form (empty when complete); optional items are never missing. Demographics is not checked here. */
-export function missingFormItems(form: FormKind, answers: Record<string, unknown>): string[] {
+export function missingFormItems(form: FormKind, answers: Record<string, unknown>, blockKind?: BlockFormKind | null): string[] {
   if (form === "demographics") return [];
-  return FORM_ITEMS[form].filter((k) => answers[k] === undefined || answers[k] === "");
+  const required = form === "post_block" ? postBlockItems(blockKind) : FORM_ITEMS[form];
+  return required.filter((k) => answers[k] === undefined || answers[k] === "");
 }

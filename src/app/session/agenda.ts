@@ -7,25 +7,32 @@ import type { BlockSpec } from "../../shared/blocks";
 import { cueOnlySpec, calibrationSpec } from "../../shared/blocks";
 import type { SegmentId } from "../../shared/ids";
 import type { SessionPlan } from "../../shared/plan";
-import type { FormKind } from "../../shared/forms";
+import { blockFormKind, type BlockFormKind, type FormKind } from "../../shared/forms";
 
 export type AgendaStep =
   | { kind: "instructions" }
   | { kind: "segment"; spec: BlockSpec }
   | { kind: "break" }
-  | { kind: "form"; form: Exclude<FormKind, "demographics">; after: SegmentId | null };
+  | { kind: "form"; form: Exclude<FormKind, "demographics">; after: SegmentId | null; blockKind?: BlockFormKind };
 
 /**
- * `instructions`, PR1, PR2, B1 to B5, a form after each combined block, the end form. A `break` sits before every
- * segment except PR1 (the instructions screen leads into it). The last step is the end form.
+ * `instructions`, PR1, PR2, B1 to B5, a form after each block that has one (`spec.formAfter`: every measured block, or
+ * only the combined blocks when `questionnaire.afterEveryBlock` is false), the end form. A `break` sits before every segment
+ * except PR1 (the instructions screen leads into it). The last step is the end form.
+ *
+ * With `afterEveryBlock` true, a post-block form step carries the `blockKind` that picks its items. A step without it
+ * (the original plan) asks the original nine items.
  */
-export function buildAgenda(plan: SessionPlan): AgendaStep[] {
+export function buildAgenda(plan: SessionPlan, cfg: Config): AgendaStep[] {
   const steps: AgendaStep[] = [{ kind: "instructions" }];
   const specs = [...plan.practice, ...plan.blocks];
   specs.forEach((spec, i) => {
     if (i > 0) steps.push({ kind: "break" });
     steps.push({ kind: "segment", spec });
-    if (spec.formAfter) steps.push({ kind: "form", form: "post_block", after: spec.id });
+    if (spec.formAfter) {
+      const blockKind = cfg.questionnaire.afterEveryBlock ? blockFormKind(spec.kind) : null;
+      steps.push(blockKind ? { kind: "form", form: "post_block", after: spec.id, blockKind } : { kind: "form", form: "post_block", after: spec.id });
+    }
   });
   steps.push({ kind: "form", form: "end", after: null });
   return steps;

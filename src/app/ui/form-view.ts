@@ -1,15 +1,17 @@
 /**
- * The in-app form: three ratings and NASA-TLX (all horizontal sliders with no default answer) after a combined block, the preference and a written reason at
+ * The in-app form: NASA-TLX and 1 to 7 ratings (all horizontal sliders with no default answer) after each measured block (the items depend on the block kind; the original three ratings and TLX after a combined block when `questionnaire.afterEveryBlock` is false), the preference and a written reason at
  * the end, followed by optional items (cue comfort, demographics, a comment) that the participant may skip. Item keys come from `src/shared/forms.ts`. The submit button stays disabled until `checkForm` passes,
  * and the conductor checks again, so an incomplete form cannot get through either way.
  */
-import { COMFORT_ITEMS, COMMENT_ITEM, COMMENT_MAX_CHARS, PREFERENCE_VALUES, RATING_ITEMS, RATING_SCALE, TLX_ITEMS, TLX_SCALE } from "../../shared/forms";
+import { COMFORT_ITEMS, COMMENT_ITEM, COMMENT_MAX_CHARS, LEGACY_RATING_ITEMS, PREFERENCE_VALUES, RATING_SCALE, TLX_ITEMS, TLX_SCALE, postBlockItems, type BlockFormKind } from "../../shared/forms";
 import { checkForm, type Answers } from "../session/form-model";
 import { clear, h } from "./dom";
 import {
   COMFORT_LABELS,
+  BLOCK_SECTIONS,
   COMMENT_QUESTION,
   DEMOGRAPHIC_CHOICES,
+  DISTRACTION_SECTION_ITEMS,
   OPTIONAL_END_HINT,
   OPTIONAL_SECTION_HEADINGS,
   PREFERENCE_LABELS,
@@ -31,6 +33,8 @@ const TLX_SLIDER: SliderScale = { min: TLX_SCALE.min, max: TLX_SCALE.max, step: 
 
 export interface FormViewOptions {
   form: "post_block" | "end";
+  /** Which items a post-block form asks (contract v6). Null or absent: the original nine items, ratings first. */
+  blockKind?: BlockFormKind | null;
   onSubmit: (answers: Answers) => { ok: true } | { ok: false; error: string };
 }
 
@@ -41,7 +45,7 @@ export function renderForm(container: HTMLElement, opts: FormViewOptions): void 
   const hint = h("p", { class: "hint" }, opts.form === "end" ? OPTIONAL_END_HINT : TEXT.submitHint);
 
   const refresh = (): void => {
-    const ok = checkForm(opts.form, answers).ok;
+    const ok = checkForm(opts.form, answers, opts.blockKind ?? undefined).ok;
     (submit as HTMLButtonElement).disabled = !ok;
     hint.hidden = ok;
   };
@@ -130,8 +134,25 @@ export function renderForm(container: HTMLElement, opts: FormViewOptions): void 
 
   const sectionHeading = (text: string): HTMLElement => h("h2", { class: "form-section" }, text);
 
-  if (opts.form === "post_block") {
-    for (const k of RATING_ITEMS) container.append(slider(RATING_LABELS[k], RATING_SLIDER, null));
+  const ratingSlider = (k: string): HTMLElement => slider(RATING_LABELS[k as keyof typeof RATING_LABELS], RATING_SLIDER, null);
+
+  if (opts.form === "post_block" && opts.blockKind) {
+    // One scrolling page: NASA-TLX first, then the 1 to 7 beat items, then (combined blocks only) the distraction items.
+    const items = postBlockItems(opts.blockKind);
+    for (const k of TLX_ITEMS) container.append(slider(TLX_LABELS[k], TLX_SLIDER, TLX_MAJOR_EVERY));
+    const beat = items.filter((k) => k.startsWith("rating_") && !DISTRACTION_SECTION_ITEMS.includes(k));
+    const distraction = items.filter((k) => DISTRACTION_SECTION_ITEMS.includes(k));
+    if (beat.length > 0) {
+      container.append(sectionHeading(BLOCK_SECTIONS.beat.heading), h("p", { class: "section-note" }, BLOCK_SECTIONS.beat.description));
+      for (const k of beat) container.append(ratingSlider(k));
+    }
+    if (distraction.length > 0) {
+      container.append(sectionHeading(BLOCK_SECTIONS.distraction.heading));
+      for (const k of distraction) container.append(ratingSlider(k));
+    }
+  } else if (opts.form === "post_block") {
+    // The original form (`questionnaire.afterEveryBlock` false): the three ratings, then NASA-TLX.
+    for (const k of LEGACY_RATING_ITEMS) container.append(ratingSlider(k));
     for (const k of TLX_ITEMS) container.append(slider(TLX_LABELS[k], TLX_SLIDER, TLX_MAJOR_EVERY));
   } else {
     const choices = PREFERENCE_VALUES.map((v) =>

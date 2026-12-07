@@ -7,6 +7,7 @@
  *    T0, then "listen", then "now clap along", then a clean screen. Nothing during a round contains a digit;
  *  - the link status panel shows during setup and preflight only, never during a segment.
  */
+import type { BlockFormKind } from "../../shared/forms";
 import type { SegmentId } from "../../shared/ids";
 import type { LinkStatus } from "../../shared/ports";
 import type { ConductorSnapshot } from "../session/conductor";
@@ -30,7 +31,7 @@ export type Screen =
   | { kind: "get_ready"; line: string }
   | { kind: "game"; prompt: string | null }
   | { kind: "neutral"; prompt: string | null }
-  | { kind: "form"; form: "post_block" | "end"; after: SegmentId | null; heading: string }
+  | { kind: "form"; form: "post_block" | "end"; after: SegmentId | null; blockKind: BlockFormKind | null; heading: string }
   | { kind: "end"; line: string };
 
 const breakScreen = (heading: string, line: string, next: string | null = null, nextIcons: readonly IconName[] = []): Extract<Screen, { kind: "break" }> => ({ kind: "break", heading, line, next, nextIcons });
@@ -76,7 +77,7 @@ export function screenFor(s: ConductorSnapshot): Screen {
     case "post_block_form":
     case "end_form":
       return s.form
-        ? { kind: "form", form: s.form.kind, after: s.form.after, heading: s.form.kind === "end" ? TEXT.formHeadingEnd : TEXT.formHeadingPostBlock }
+        ? { kind: "form", form: s.form.kind, after: s.form.after, blockKind: s.form.blockKind, heading: s.form.kind === "end" ? TEXT.formHeadingEnd : TEXT.formHeadingPostBlock }
         : breakScreen(TEXT.breakHeading, TEXT.breakLine);
     case "done":
       return { kind: "end", line: s.endedAs === "aborted" ? TEXT.endAborted : TEXT.endLine };

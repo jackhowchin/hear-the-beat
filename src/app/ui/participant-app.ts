@@ -127,6 +127,7 @@ export function mountParticipant(opts: ParticipantAppOptions): () => void {
         const holder = h("div", { class: "form" });
         renderForm(holder, {
           form: sc.form,
+          blockKind: sc.blockKind,
           onSubmit: (answers) => conductor.submitForm(sc.form, answers),
         });
         return h("section", { class: "screen form-screen" }, h("h1", {}, sc.heading), holder);

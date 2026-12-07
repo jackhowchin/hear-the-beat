@@ -332,7 +332,7 @@ function openParticipant(s: SessionState, a: Extract<Action, { type: "open_parti
   }
   const includeCalibration = a.include_calibration === true;
   const ledger = ledgerFromSeen(a.segments_seen);
-  const agenda = buildAgenda(plan);
+  const agenda = buildAgenda(plan, cfg);
   const setupDone: SetupStepId[] = [];
   for (const id of ["CAL", "CO_aud", "CO_hap"] as const) {
     if ((id !== "CAL" || includeCalibration) && hasCompleted(ledger, id)) setupDone.push(id);
@@ -488,7 +488,9 @@ function onForm(s: SessionState, a: Extract<Action, { type: "form_submitted" }>)
   const wanted = s.name === "post_block_form" ? "post_block" : s.name === "end_form" ? "end" : null;
   if (wanted === null) return reject(s, "no form is open");
   if (a.form !== wanted) return reject(s, `the open form is ${wanted}, not ${a.form}`);
-  const check = checkForm(a.form, a.answers);
+  const open = s.agenda[s.cursor];
+  const blockKind = open?.kind === "form" ? open.blockKind : undefined;
+  const check = checkForm(a.form, a.answers, blockKind);
   if (!check.ok) {
     const parts = [...check.missing.map((k) => `${k} is missing`), ...check.invalid.map((k) => `${k} is out of range`)];
     return reject(s, parts.join("; "));
@@ -496,7 +498,7 @@ function onForm(s: SessionState, a: Extract<Action, { type: "form_submitted" }>)
   const step = s.agenda[s.cursor];
   const segment = step?.kind === "form" ? step.after : null;
   const attempt = a.form === "post_block" ? (s.lastEnded?.attempt ?? null) : null;
-  const save: Effect = { type: "save_form", form: a.form, segment, attempt, answers: cleanAnswers(a.form, a.answers) };
+  const save: Effect = { type: "save_form", form: a.form, segment, attempt, answers: cleanAnswers(a.form, a.answers, blockKind) };
   return enterStep(s, s.cursor + 1, [save]);
 }
 

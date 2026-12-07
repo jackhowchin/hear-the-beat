@@ -350,6 +350,16 @@ export interface SessionConfig {
   operatorRefreshMs: number;
 }
 
+export interface QuestionnaireConfig {
+  /**
+   * True (the default): a questionnaire follows every measured block B1 to B5, with the items of that block kind
+   * (`docs/07_questionnaire_items.md`). False: only the two combined blocks get a form, with the original nine
+   * items, exactly as sessions before contract v6 did. Logged in the config snapshot of `session.json`, and the
+   * validator applies the per-block rules only when the snapshot says true (a snapshot without it means false).
+   */
+  afterEveryBlock: boolean;
+}
+
 export interface Config {
   configVersion: number;
   timing: TimingConfig;
@@ -362,6 +372,7 @@ export interface Config {
   paths: PathsConfig;
   network: NetworkConfig;
   session: SessionConfig;
+  questionnaire: QuestionnaireConfig;
 }
 
 export const DEFAULT_CONFIG: Config = {
@@ -525,6 +536,9 @@ export const DEFAULT_CONFIG: Config = {
     refusalVisibleMs: 8000,
     operatorAbortArmMs: 3000,
     operatorRefreshMs: 1000,
+  },
+  questionnaire: {
+    afterEveryBlock: true,
   },
 };
 
