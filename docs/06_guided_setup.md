@@ -1,6 +1,7 @@
 # Guided setup and run (from a bare Mac to a finished participant session)
 
-Written for a coding assistant session that walks the person running the rig through everything, in order,
+For installing and starting the rig on a new computer (Mac or Windows), [../SETUP.md](../SETUP.md) and
+[../HUMAN_GUIDE.md](../HUMAN_GUIDE.md) come first; this file is the longer guide to the hardware checks. Written for a coding assistant session that walks the person running the rig through everything, in order,
 asking for a result at every checkpoint. The person is not an iOS developer. It starts at "open Xcode" and ends at
 "the validator says PASS on a real participant folder". Reference material it leans on:
 [05_how_to_run.md](05_how_to_run.md) (the status panel, the operator buttons, the validator),
@@ -33,7 +34,7 @@ pattern per block and the phone starts it once, so the beat-to-beat timing sits 
 
 | Device | Runs | Address |
 |---|---|---|
-| Laptop (Mac) | `npm run session` and the participant tab in Chrome, full screen. Headphones and clap mic plugged in here | `http://127.0.0.1:8080/` |
+| Laptop (Mac; Windows is supported but unverified) | `npm run session` and the participant tab in Chrome, full screen. Headphones and clap mic plugged in here | `http://127.0.0.1:8080/` |
 | Phone or second laptop | The operator page | `http://<laptop address>:8080/operator.html` |
 | iPhone | BeatPulse, with the laptop address and port 8080 typed in | n/a |
 
@@ -53,17 +54,21 @@ its checkpoint passes.
 
 ## Part 1. The Mac, once
 
-1. **Free disk space.** Run `df -h /System/Volumes/Data`. Each participant session writes about 10 recordings of
+1. **Free disk space.** Run `df -h /System/Volumes/Data` (Windows: `Get-PSDrive C`, the Free column). Each participant session writes about 10 recordings of
    17 to 35 MB; 16 participants need roughly 3 to 5 GB plus the video. Want at least **20 GB free**, or an external
    drive to copy sessions to after each one. The server stops loudly on a full disk, but do not find that out mid-session.
-2. Node 24 or newer (`node -v`), Google Chrome (note the version number; turn off its auto-update between the pilot
+2. Node 24 or newer (`node -v`; Windows: `winget install OpenJS.NodeJS.LTS`, then a new PowerShell window), Google Chrome (note the version number; turn off its auto-update between the pilot
    and the sessions so the browser does not change under the data).
-3. In the repo folder: `npm install`, then `node tools/setup-mediapipe.mjs` (downloads the face model once, about 32 MB;
-   afterwards the page works with Wi-Fi off), then `npm run check`.
+3. In the repo folder: `npm install`, then `npm run setup` (downloads the face model once, about 32 MB with the runtime files, and
+   does nothing when `public/mediapipe/` is already complete; afterwards the page works with Wi-Fi off), then `npm run doctor`
+   and `npm run check`.
 4. macOS settings for sessions: Do Not Disturb or a Focus on, laptop on mains power, `caffeinate -d` running in a
    terminal so it never sleeps, Mic Mode set to **Standard** (menu bar, Mic Mode, while Chrome uses the microphone).
+   Windows equivalents: Settings > System > Power > Screen and sleep > Never while plugged in (or `powercfg /change standby-timeout-ac 0`
+   and `powercfg /change monitor-timeout-ac 0`), Focus on, and Audio enhancements off for the sound device (Settings > System > Sound).
 5. First run of the server may bring up a macOS question "Do you want the application node to accept incoming network
-   connections?". Answer **Allow**, or the phone cannot connect (System Settings > Network > Firewall).
+   connections?". Answer **Allow**, or the phone cannot connect (System Settings > Network > Firewall). On Windows the question is "Windows Defender
+   Firewall has blocked some features of Node.js": tick **Private networks** and press Allow access (Windows Security > Firewall & network protection > Allow an app through firewall).
 
 **CHECKPOINT 1:** `npm run check` ends with all tests passing (664 at the time of writing) and at least 20 GB free.
 
@@ -83,12 +88,13 @@ This is the part that needs the person's hands. Go slowly and ask what they see.
 4. **Developer Mode on the phone.** Settings > Privacy & Security > Developer Mode > on, then it restarts, then confirm
    "Turn On" after the restart. The option only appears after Xcode has seen the phone once; if it is missing, do
    step 3 again.
-5. **Open the project:** double-click `ios/BeatPulse.xcodeproj`. In the left list click the blue BeatPulse project, select the
+5. **Open the project** (a Mac is required; Windows cannot do Part 2, so install the app from a teammate's Mac and then use the phone with any laptop): double-click `ios/BeatPulse.xcodeproj`. In the left list click the blue BeatPulse project, select the
    **BeatPulse** target (not the tests), tab **Signing & Capabilities**, tick "Automatically manage signing", and set
    **Team** to the Personal Team. If Xcode says the bundle identifier is not available, change the identifier
    `se.kth.dt2140g11.beatpulse` to something unique such as `se.kth.dt2140g11.beatpulse.<initials>`.
    Optional, so the team survives regenerating the project: copy `ios/Local.xcconfig.example` to
-   `ios/Local.xcconfig` and put the Team ID in it (the file explains where to find it). It is git-ignored.
+   `ios/Local.xcconfig` and put the Team ID in it (the file explains where to find it). It is git-ignored and is not part of the
+   zip made by `npm run pack`. Without it, pick your own Personal Team in the Signing & Capabilities tab as described here.
 6. **Run it.** At the top of the Xcode window choose the **iPhone** as the destination (not a Simulator) and press the
    play button, or the command key and R. Xcode builds and installs the app.
 7. On the phone, the first launch may say "Untrusted Developer". Settings > General > VPN & Device Management > tap the
@@ -187,7 +193,7 @@ side button and enter the Guided Access passcode to end it.
 Camera note: Chrome asks for camera permission at the first press of Next in the real session (the head-neutral step,
 which now opens the camera and loads the face model itself), and on this page at Start camera; macOS may ask too. On a
 Mac with an iPhone nearby, Chrome may pick the iPhone as the camera (Continuity): choose the FaceTime camera in
-Chrome's camera setting. If the camera cannot open, the operator note gives the reason (permission denied, no camera
+Chrome's camera setting (on Windows check Settings > Privacy & security > Camera). If the camera cannot open, the operator note gives the reason (permission denied, no camera
 found, in use by another app).
 
 Pass: at least 95 percent of tilts caught, 0 bobs counted, at least 25 fps, and a face-lost share that is small. If it
@@ -250,7 +256,7 @@ reference during a session. In short:
 
 1. Paper pre-session checklist (the group owns it): same lighting, headphone fit, belt tightness and clothing layer,
    volume taped, consent signed, demographics form.
-2. `caffeinate -d` running, laptop on mains, `npm run session` running, Chrome with the participant tab full screen
+2. `caffeinate -d` running (Windows: sleep set to Never), laptop on mains, `npm run session` running, Chrome with the participant tab full screen
    in front at `http://127.0.0.1:8080/`, camera and microphone allowed.
 3. Operator page open on the second device. Every line of the status panel green. iPhone on: Vibration on, Auto-Lock
    Never, Focus on, BeatPulse connected and ARMED, then **Guided Access on with Touch off**.
@@ -303,7 +309,7 @@ was used. Freeze the build on **Mon 7 Dec**: after that nothing changes except a
 | App says "Untrusted Developer" or will not open | Part 2 step 7. If it worked last week and now will not open, the 7 days passed: press Run again from Xcode. |
 | BeatPulse "Haptics: NOT supported" | A Simulator, or an iPhone older than an 8. |
 | Pre-flight gives no buzz | Settings > Accessibility > Touch > Vibration off, or Low Power Mode on. The app cannot detect this. |
-| Phone never reaches "Connected" | Same Wi-Fi, device isolation on the network, macOS firewall for Node, Local Network permission, the right address and port 8080. Fallback: travel router. |
+| Phone never reaches "Connected" | Same Wi-Fi, device isolation on the network, macOS or Windows firewall for Node, Local Network permission, the right address and port 8080. Fallback: travel router. |
 | Phone drops out in the middle of a block | The block ends as not complete; redo it. Keep the app in front, Guided Access on, screen never locking. |
 | `engine_stopped: audio session interrupted` then `phone_lost` in the log between blocks | Seen three times in the first real session (3 Dec), each time between blocks. The app left the foreground or iOS took the audio session (a notification, a touch, the screen). BeatPulse reconnects, but check the Phone card says ARMED before pressing Next. Do not touch the phone during a session: Guided Access with Touch off and a Focus on. |
 | Block meta says `completed: false` with `pcm_gaps` | A recording had a missing stretch of audio. A gap of one Web Audio render quantum (128 frames, 2.9 ms) happened once in each of two full sessions. Gaps up to the tolerance in the config no longer force a redo (decision T21); a bigger gap still does. |

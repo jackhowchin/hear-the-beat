@@ -11,6 +11,10 @@ it, starting it once at a time agreed through a clock sync. Stage 1 still works 
 - The iPhone, a USB cable, and an Apple ID (a free one is fine).
 - iPhone 8 or newer (older models have no Core Haptics). iOS 15 or newer.
 
+The app can only be installed from a **Mac**: Xcode does not exist on Windows. A phone that already has the app can be
+used with any laptop (Mac or Windows) by typing the laptop's address into the app. See `../SETUP.md` and
+`../HUMAN_GUIDE.md` for the whole rig.
+
 ## Steps on the Mac
 
 1. Open `ios/BeatPulse.xcodeproj` in Xcode (double-click it).
@@ -18,7 +22,11 @@ it, starting it once at a time agreed through a clock sync. Stage 1 still works 
 3. Click the blue BeatPulse project in the left list, select the BeatPulse target, tab
    "Signing & Capabilities". Tick "Automatically manage signing" and pick your Personal Team.
 4. Optional, so the team survives a regenerated project: copy `ios/Local.xcconfig.example` to
-   `ios/Local.xcconfig` and put your Team ID in it (the file explains where to find it). It is git-ignored.
+   `ios/Local.xcconfig` and put your Team ID in it (the file explains where to find it). It is git-ignored and not part of a
+   hand-out zip. **You do not need it to install:** `Signing.xcconfig` includes it only if it exists, so on a copy without
+   it, step 3 (pick your own Personal Team) is enough. If Xcode says the bundle identifier is not available, add your
+   initials to the end of `se.kth.dt2140g11.beatpulse`. Xcode then writes your team into `BeatPulse.xcodeproj/project.pbxproj`
+   of your copy; do not pass that folder on without `npm run pack`, which refuses to build a zip that contains a team id.
 5. Connect the iPhone by cable, unlock it, tap "Trust This Computer" if asked.
 6. Top bar in Xcode: choose your iPhone as the run destination, press Run (the play button).
    The first run on a new iPhone asks to enable Developer Mode (Settings > Privacy & Security >
@@ -60,7 +68,7 @@ The tab is the protocol server (it owns the master clock); a hub only relays fra
 
 1. `npm install` once, then `npx tsx tools/dev-hub.ts`. It prints the laptop's addresses, for example
    `phone app: enter 192.168.1.20 and port 8080`. The rig server (`npm run session`) uses the same port, so run one of the two at a time; against the rig server the phone gets the same address and port. Use the address of the Wi-Fi interface (`ipconfig getifaddr en0`
-   prints it too).
+   prints it too on a Mac, and `npm run doctor` on any computer).
 2. In a second terminal: `npx vite --port 5175 --strictPort --host 127.0.0.1`, then open
    `http://127.0.0.1:5175/dev/haptic-test.html` in Chrome and press Connect (the URL field defaults to the hub
    on port 8080).

@@ -1,5 +1,7 @@
 # Agent instructions for this repo
 
+**To run or set up the experiment, read `SETUP.md` first.** The rules below are for changing the code.
+
 Study prototype for DT2140 Group 11 ("Hear the Beat or Feel It?"). One laptop runs a head-tilt game,
 a rhythm engine (headphone click or phone vibration), clap-mic recording and logging. Participants
 are real people: data integrity and privacy come before speed.

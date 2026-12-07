@@ -23,3 +23,6 @@ HANDOFF_last_convo.md
 
 # self-hosted MediaPipe assets, fetched by tools/setup-mediapipe.mjs
 public/mediapipe/
+
+# hand-out zips built by `npm run pack`
+dist-share/

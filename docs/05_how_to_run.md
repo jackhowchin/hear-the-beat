@@ -1,6 +1,8 @@
 # How to run a session
 
-For a teammate who has not seen the code. It covers what to start, which page to open on which device, the
+For a teammate who has not seen the code. To install and start the rig on a new computer first, read
+[../SETUP.md](../SETUP.md) (for a coding agent) or [../HUMAN_GUIDE.md](../HUMAN_GUIDE.md) (for a person); they cover
+Mac and Windows. This file is the reference for the session itself. It covers what to start, which page to open on which device, the
 steps before a participant sits down, what each line of the status panel means, and how to read the validator.
 It describes the rig as built and run on 2026-12-02. What has only been tried with stand-ins (no real phone,
 no real claps, no real webcam face) is listed in [04_wednesday_runbook.md](04_wednesday_runbook.md) section 5.
@@ -9,12 +11,12 @@ no real claps, no real webcam face) is listed in [04_wednesday_runbook.md](04_we
 
 | Device | What it runs | Address |
 |---|---|---|
-| The laptop (Mac) | The rig server (`npm run session`) and the **participant tab** in Chrome, full screen, the participant's headphones and the clap microphone plugged in here | `http://127.0.0.1:8080/` |
+| The laptop (Mac, or Windows: supported but unverified) | The rig server (`npm run session`) and the **participant tab** in Chrome, full screen, the participant's headphones and the clap microphone plugged in here | `http://127.0.0.1:8080/` |
 | A phone or a second laptop | The **operator page** in any browser | `http://<laptop address>:8080/operator.html` |
 | The iPhone | The BeatPulse app (installed from Xcode, see [../ios/README.md](../ios/README.md)) | In the app, type the laptop address and port **8080** |
 
 The laptop address is printed when the server starts (`operator page: http://192.168.1.20:8080/operator.html`).
-`ipconfig getifaddr en0` prints it too. The laptop, the operator device and the iPhone must be on the same Wi-Fi,
+`npm run doctor` prints it too, and so does `ipconfig getifaddr en0` on a Mac (Windows: `ipconfig`, the IPv4 Address of the Wi-Fi adapter). The laptop, the operator device and the iPhone must be on the same Wi-Fi,
 and that Wi-Fi must let devices talk to each other (a hotspot or a guest network often does not; test it first).
 There is one port: the pages and the WebSocket the phone and the pages use are both on 8080.
 
@@ -36,7 +38,9 @@ status panel goes red (unless you use the bar above).
 ## One time per machine
 
 1. Node 24 or newer, Google Chrome (note its version; do not let it auto-update between the pilot and the sessions).
-2. `npm install`, then `node tools/setup-mediapipe.mjs` (downloads the face model once; afterwards the page works with Wi-Fi off).
+   Windows: `winget install OpenJS.NodeJS.LTS` and `winget install Google.Chrome`, then open a new PowerShell window.
+2. `npm install`, then `npm run setup` (downloads the face model once, skipped when `public/mediapipe/` is already complete;
+   afterwards the page works with Wi-Fi off). Then `npm run doctor` to check the machine.
 3. `npm run check` should end with all tests passing.
 4. `data/` is where every session folder is written. It is git-ignored. Never commit it, and never run `git clean -x`.
 
@@ -44,13 +48,13 @@ status panel goes red (unless you use the bar above).
 
 Do these in order. The paper checklist has the physical items (lighting, belt, volume tape).
 
-1. Laptop on mains power, screen set to stay awake (`caffeinate -d` in a terminal is enough), Do Not Disturb or a
+1. Laptop on mains power, screen set to stay awake (Mac: `caffeinate -d` in a terminal is enough; Windows: Settings > System > Power > Screen and sleep > Never while plugged in, or `powercfg /change standby-timeout-ac 0` and `powercfg /change monitor-timeout-ac 0`), Do Not Disturb or a
    Focus on, system volume at the taped level, sound output and input set to the wired headphones and the clap
-   microphone on **the same device** (the built-in jack, or the Scarlett for both; never one of each). macOS Mic Mode: Standard.
-2. In a terminal: `npm run session`. Leave it running. If it refuses to start because `data/` is tracked by git, stop and ask.
+   microphone on **the same device** (the built-in jack, or the Scarlett for both; never one of each). macOS Mic Mode: Standard. Windows: turn Audio enhancements off for that device.
+2. In a terminal: `npm run session` (Windows: PowerShell; to use another port, `$env:PORT = 8091; npm run session`). Leave it running. The first start asks whether Node may accept incoming connections: Allow (Windows: Private networks). If it refuses to start because `data/` is tracked by git, stop and ask.
 3. Open the participant tab in Chrome at `http://127.0.0.1:8080/`, press the full-screen shortcut, and leave it in front
    (a hidden tab slows the browser's timers, and the panel says so). Allow the microphone when asked. Open this tab before connecting the phone (see above). The camera is not opened yet; it opens at the head neutral step.
-4. On the operator device open `.../operator.html`. The top right badge should say `hub: connected`.
+4. On the operator device open `.../operator.html`. The top right badge should read `hub` and be green (hovering shows `hub: connected`).
 5. On the iPhone: Settings > Accessibility > Touch > Vibration **on**, Auto-Lock Never, Focus on, then open BeatPulse,
    type the laptop address and port 8080, press Connect, and turn on Guided Access with Touch off. The operator page's
    Phone card should read `ARMED` with the phone model.
@@ -60,7 +64,7 @@ Do these in order. The paper checklist has the physical items (lighting, belt, v
    recording, about 1 minute, the same length as a block). Starting is also what lets the browser use the audio device.
 8. The operator presses **Next** through the setup, in this order. Each press does one thing:
    1. head neutral: the first press of Next opens the camera and loads the face model. Chrome asks for camera permission here
-      (macOS may ask too). On a Mac with an iPhone nearby, Chrome may pick the iPhone as the camera (Continuity): choose the
+      (macOS may ask too; on Windows check Settings > Privacy & security > Camera). On a Mac with an iPhone nearby, Chrome may pick the iPhone as the camera (Continuity): choose the
       FaceTime camera in Chrome's camera setting. The participant sits still and looks at the screen (about 2 seconds of face
       frames). If the camera cannot open, the operator note gives the reason (permission denied, no camera found, in use by another app);
    2. vibration check: press **Pulse phone**, ask "can you feel this?", then press **Felt it** or **Did not feel it**.
@@ -146,7 +150,7 @@ shows the same lines on the setup screen only, never during a segment.
 npx tsx tools/validate-session/cli.ts data/P07_2026-12-09T13-02
 ```
 
-The folder name is in `data/`. The first line is `PASS` or `FAIL`. Then every problem, one per line, as
+(Windows PowerShell: the same, with `data\P07_2026-12-09T13-02`.) The folder name is in `data/`. The first line is `PASS` or `FAIL`. Then every problem, one per line, as
 `ERROR <class> <code>  <where>: <what>`, then warnings, then one line per block with its attempt, its WAV length
 in frames and (for game blocks) the share of the time the face was lost and the head stream rate. The same report is
 saved to `derived/validation.json`. The exit code is 0 for PASS and 1 for FAIL.
@@ -157,7 +161,7 @@ saved to `derived/validation.json`. The exit code is 0 for PASS and 1 for FAIL.
 | INVALID | A value is wrong (beat count, WAV length or rate, form incomplete). | `WAV_LENGTH`: the recording is not the block length; redo the block. `FORM_INCOMPLETE`: transcribe or collect the form. |
 | GAP | Data is missing inside a stream. | `PCM_GAP`: audio chunks were lost (a gap is never padded); redo the block. `SEQ_GAP`: events missing. `CLOCK_SYNC_GAP`: the phone's clock sync stopped for more than 5 s. `HEAD_RATE`: the head stream was below 25 Hz. |
 | LINK | A device failed during a block. | `PHONE_LOST`, `NOT_ARMED`, `ENGINE_STOPPED`, `SYNC_RTT_HIGH`: the haptic cue cannot be trusted for that block. Redo it. |
-| INTEGRITY | The record contradicts itself. | `CUE_ONLY_BEAT_LOCKED`: energy locked to the beat in a no-clap recording, so the cue leaks into the microphone. Fix the setup and rerun the cue-only segments. `NON_MONOTONIC_TIME`, `SEQ_REPEAT`, `WAV_SIZE_MISMATCH`: tell Jack before touching anything. |
+| INTEGRITY | The record contradicts itself. | `CUE_ONLY_BEAT_LOCKED`: energy locked to the beat in a no-clap recording, so the cue leaks into the microphone. Fix the setup and rerun the cue-only segments. `NON_MONOTONIC_TIME`, `SEQ_REPEAT`, `WAV_SIZE_MISMATCH`: tell the group before touching anything. |
 
 Findings are about the **last complete attempt** of each block. A block with an earlier aborted attempt is fine.
 Warnings (`PCM_UNFINALIZED`, `WAV_RECOVERED`) mean the server repaired a file after a crash; they are

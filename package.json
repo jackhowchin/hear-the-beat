@@ -12,7 +12,11 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "check": "npm run typecheck && npm run test",
-    "session": "tsx src/server/main.ts"
+    "session": "tsx src/server/main.ts",
+    "setup": "node tools/setup.mjs",
+    "doctor": "node tools/doctor.mjs",
+    "pack": "node tools/pack.mjs",
+    "validate": "tsx tools/validate-session/cli.ts"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.2.3",
