@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FORM_ITEMS, FORMS_CSV_COLUMNS, RATING_ITEMS, TLX_ITEMS } from "../../shared/forms";
+import { COMFORT_ITEMS, COMMENT_MAX_CHARS, DEMOGRAPHIC_ITEMS, DEMOGRAPHIC_VALUES, FORM_ITEMS, FORMS_CSV_COLUMNS, OPTIONAL_END_ITEMS, RATING_ITEMS, TLX_ITEMS } from "../../shared/forms";
 import { checkForm, cleanAnswers, itemsOf } from "./form-model";
 
 const goodPostBlock = (): Record<string, number> => ({
@@ -47,5 +47,76 @@ describe("form model", () => {
     for (const k of itemsOf("post_block")) expect(FORMS_CSV_COLUMNS).toContain(k);
     for (const k of itemsOf("end")) expect(FORMS_CSV_COLUMNS).toContain(k);
     expect(Object.keys(cleanAnswers("post_block", goodPostBlock()))).toEqual([...FORM_ITEMS.post_block]);
+  });
+});
+
+const goodEnd = { preferred_modality: "hap", preference_reason: "stronger feel" };
+const allExtras = (): Record<string, number | string> => ({
+  rating_vibration_felt: 6,
+  rating_belt_comfort: 5,
+  rating_click_volume: 4,
+  age_band: "25_34",
+  handedness: "left",
+  music_training: "over_5y",
+  gaming_frequency: "daily",
+  vision: "contacts",
+  comment: "  the phone slipped a little  ",
+});
+
+describe("optional end items", () => {
+  it("an old-style end submission without any extra is still complete", () => {
+    expect(checkForm("end", goodEnd)).toEqual({ ok: true, missing: [], invalid: [] });
+    expect(cleanAnswers("end", goodEnd)).toEqual(goodEnd);
+  });
+
+  it("written answers are kept to one line, so a resent row is recognised as a duplicate", () => {
+    const cleaned = cleanAnswers("end", { ...goodEnd, preference_reason: "first line\r\nsecond line", comment: "\n a\n\nb \n" });
+    expect(cleaned.preference_reason).toBe("first line second line");
+    expect(cleaned.comment).toBe("a b");
+  });
+
+  it("a fully answered end form is complete and every extra round trips, with the comment trimmed", () => {
+    expect(checkForm("end", { ...goodEnd, ...allExtras() }).ok).toBe(true);
+    const cleaned = cleanAnswers("end", { ...goodEnd, ...allExtras(), stray: 1 });
+    expect(cleaned).toEqual({ ...goodEnd, ...allExtras(), comment: "the phone slipped a little" });
+    expect(Object.keys(cleaned)).toEqual([...FORM_ITEMS.end, ...OPTIONAL_END_ITEMS]);
+  });
+
+  it("the required items stay required when the extras are filled in", () => {
+    expect(checkForm("end", allExtras()).missing).toEqual(["preferred_modality", "preference_reason"]);
+  });
+
+  it("a blank or skipped extra is left out, so its csv cell stays empty", () => {
+    expect(cleanAnswers("end", { ...goodEnd, comment: "   ", age_band: "" })).toEqual(goodEnd);
+    expect(checkForm("end", { ...goodEnd, comment: "   ", age_band: "" }).ok).toBe(true);
+  });
+
+  it("an answered extra must be in range", () => {
+    expect(checkForm("end", { ...goodEnd, rating_belt_comfort: 8 }).invalid).toEqual(["rating_belt_comfort"]);
+    expect(checkForm("end", { ...goodEnd, rating_click_volume: 3.5 }).invalid).toEqual(["rating_click_volume"]);
+    expect(checkForm("end", { ...goodEnd, age_band: "40" }).invalid).toEqual(["age_band"]);
+    expect(checkForm("end", { ...goodEnd, vision: 2 }).invalid).toEqual(["vision"]);
+    expect(checkForm("end", { ...goodEnd, comment: "x".repeat(COMMENT_MAX_CHARS + 1) }).invalid).toEqual(["comment"]);
+    expect(checkForm("end", { ...goodEnd, comment: "x".repeat(COMMENT_MAX_CHARS) }).ok).toBe(true);
+  });
+
+  it("every offered choice value is accepted", () => {
+    for (const k of DEMOGRAPHIC_ITEMS) for (const v of DEMOGRAPHIC_VALUES[k]) expect(checkForm("end", { ...goodEnd, [k]: v }).ok, `${k}=${v}`).toBe(true);
+    for (const k of COMFORT_ITEMS) for (const v of [1, 2, 3, 4, 5, 6, 7]) expect(checkForm("end", { ...goodEnd, [k]: v }).ok, `${k}=${v}`).toBe(true);
+  });
+
+  it("the post-block form has no optional items and ignores them", () => {
+    expect(cleanAnswers("post_block", { ...goodPostBlock(), age_band: "18_24" })).toEqual(goodPostBlock());
+  });
+
+  it("the new csv columns come after every original column, in this order", () => {
+    expect(FORMS_CSV_COLUMNS).toEqual([
+      "segment", "attempt", "form",
+      "rating_follow_beat", "rating_cue_intuitive", "rating_distraction",
+      "tlx_mental", "tlx_physical", "tlx_temporal", "tlx_performance", "tlx_effort", "tlx_frustration",
+      "preferred_modality", "preference_reason",
+      "rating_vibration_felt", "rating_belt_comfort", "rating_click_volume",
+      "age_band", "handedness", "music_training", "gaming_frequency", "vision", "comment",
+    ]);
   });
 });

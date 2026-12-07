@@ -29,6 +29,8 @@ export interface DryRunOptions extends RigOptions {
   /** Stop when this predicate is true instead of at `done`. */
   until?: (snap: ConductorSnapshot) => boolean;
   stepMs?: number;
+  /** Fill in the optional end-of-session items (default true). False plays a participant who skips every one. */
+  extras?: boolean;
 }
 
 export interface DryRunResult {
@@ -38,9 +40,23 @@ export interface DryRunResult {
   started: string[];
 }
 
-export const answersFor = (form: "post_block" | "end"): Record<string, number | string> =>
+/** The optional end-of-session items, filled in, as the headless session submits them by default. */
+export const EXTRA_END_ANSWERS: Record<string, number | string> = {
+  rating_vibration_felt: 6,
+  rating_belt_comfort: 5,
+  rating_click_volume: 4,
+  age_band: "18_24",
+  handedness: "right",
+  music_training: "2_to_5y",
+  gaming_frequency: "weekly",
+  vision: "glasses",
+  comment: "rehearsal comment, with a comma and \"quotes\"",
+};
+
+/** `extras: false` is a participant who skips every optional item (an old-style submission). */
+export const answersFor = (form: "post_block" | "end", opts: { extras?: boolean } = {}): Record<string, number | string> =>
   form === "end"
-    ? { preferred_modality: "hap", preference_reason: "the vibration was easier to follow while playing" }
+    ? { preferred_modality: "hap", preference_reason: "the vibration was easier to follow while playing", ...(opts.extras === false ? {} : EXTRA_END_ANSWERS) }
     : Object.fromEntries(FORM_ITEMS.post_block.map((k, i) => [k, k.startsWith("rating_") ? 3 + (i % 3) : 20 + i * 5]));
 
 export function userAgent(): string {
@@ -87,7 +103,7 @@ export async function autopilot(rig: FakeRig, conductor: SessionConductor, opts:
       continue;
     }
     if (snap.form) {
-      const r = conductor.submitForm(snap.form.kind, answersFor(snap.form.kind));
+      const r = conductor.submitForm(snap.form.kind, answersFor(snap.form.kind, { extras: opts.extras }));
       if (!r.ok) throw new Error(`form refused: ${r.error}`);
       await tick();
       continue;

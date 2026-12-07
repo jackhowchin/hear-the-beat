@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { autopilot, answersFor, startDryRun } from "../session/dry-run";
 import { screenFor, screenKey, type Screen } from "./screens";
 import { TEXT } from "./texts";
-import { RATING_LABELS, TLX_LABELS, TLX_VALUES, RATING_VALUES } from "./form-labels";
-import { RATING_ITEMS, TLX_ITEMS } from "../../shared/forms";
+import { RATING_LABELS, TLX_LABELS, TLX_VALUES, RATING_VALUES, COMFORT_LABELS, DEMOGRAPHIC_CHOICES, COMMENT_QUESTION, OPTIONAL_END_HINT, OPTIONAL_SECTION_HEADINGS } from "./form-labels";
+import { COMFORT_ITEMS, DEMOGRAPHIC_ITEMS, DEMOGRAPHIC_VALUES, RATING_ITEMS, TLX_ITEMS } from "../../shared/forms";
 import { checkForm } from "../session/form-model";
 
 /** Walk a whole session and collect the screen seen at every step. */
@@ -132,5 +132,25 @@ describe("form wording and scales", () => {
     expect(checkForm("post_block", answers).ok).toBe(true);
     for (const v of TLX_VALUES) expect(checkForm("post_block", { ...answers, tlx_effort: v }).ok).toBe(true);
     for (const v of RATING_VALUES) expect(checkForm("post_block", { ...answers, rating_distraction: v }).ok).toBe(true);
+  });
+});
+
+describe("optional end item wording", () => {
+  it("has a label for every comfort item and a tap target for every stored value, in the same order", () => {
+    for (const k of COMFORT_ITEMS) expect(COMFORT_LABELS[k].key).toBe(k);
+    expect(DEMOGRAPHIC_CHOICES.map((c) => c.key)).toEqual([...DEMOGRAPHIC_ITEMS]);
+    for (const c of DEMOGRAPHIC_CHOICES) expect(c.options.map((o) => o.value)).toEqual([...DEMOGRAPHIC_VALUES[c.key as (typeof DEMOGRAPHIC_ITEMS)[number]]]);
+    for (const c of DEMOGRAPHIC_CHOICES) for (const o of c.options) expect(checkForm("end", { preferred_modality: "aud", preference_reason: "x", [c.key]: o.value }).ok, `${c.key}=${o.value}`).toBe(true);
+  });
+
+  it("has no em dash in any optional item text", () => {
+    const texts = [
+      ...Object.values(COMFORT_LABELS).flatMap((l) => [l.label, l.low, l.high]),
+      ...DEMOGRAPHIC_CHOICES.flatMap((c) => [c.question, ...c.options.map((o) => o.label)]),
+      COMMENT_QUESTION,
+      OPTIONAL_END_HINT,
+      ...Object.values(OPTIONAL_SECTION_HEADINGS),
+    ];
+    for (const t of texts) expect(t, t).not.toContain(EM_DASH);
   });
 });

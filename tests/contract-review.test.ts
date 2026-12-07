@@ -5,6 +5,7 @@ import {
   DEFAULT_CONFIG,
   FORMS_CSV_COLUMNS,
   FORM_ITEMS,
+  FORM_OPTIONAL_ITEMS,
   SEGMENT_NUMBERS,
   blockFileNames,
   blocksForOrderGroup,
@@ -172,6 +173,15 @@ describe("shared form item keys", () => {
     expect(FORM_ITEMS.post_block).toHaveLength(9);
     expect(FORM_ITEMS.end).toEqual(["preferred_modality", "preference_reason"]);
     expect(new Set(FORMS_CSV_COLUMNS).size).toBe(FORMS_CSV_COLUMNS.length);
+  });
+  it("appends the optional end items after the original columns and never requires them (v5)", () => {
+    const original = ["segment", "attempt", "form", ...FORM_ITEMS.post_block, ...FORM_ITEMS.end];
+    expect(FORMS_CSV_COLUMNS.slice(0, original.length)).toEqual(original);
+    expect(FORMS_CSV_COLUMNS.slice(original.length)).toEqual([...FORM_OPTIONAL_ITEMS.end]);
+    expect(FORM_OPTIONAL_ITEMS.end).toHaveLength(9);
+    for (const k of FORM_OPTIONAL_ITEMS.end) expect(FORM_ITEMS.end).not.toContain(k);
+    expect(missingFormItems("end", { preferred_modality: "aud", preference_reason: "x" })).toEqual([]);
+    expect(missingFormItems("end", { preferred_modality: "aud", preference_reason: "x", age_band: "18_24", comment: "" })).toEqual([]);
   });
   it("reports missing items", () => {
     expect(missingFormItems("end", { preferred_modality: "aud" })).toEqual(["preference_reason"]);

@@ -343,6 +343,21 @@ describe("forms", () => {
     expect(done.state.name).toBe("done");
     expect(done.effects.at(-1)).toEqual({ type: "session_end", reason: "completed" });
   });
+
+  it("the optional end items are saved when answered, never required, and an out-of-range one is refused", () => {
+    let s = atFormAfterB4();
+    s = must(s, { type: "form_submitted", form: "post_block", answers: goodPostBlock() }).state;
+    s = must(s, cmd("next")).state;
+    s = must(s, { type: "segment_ended", completed: true, reason: null }).state;
+    s = must(s, { type: "form_submitted", form: "post_block", answers: goodPostBlock() }).state;
+    expect(step(s, { type: "form_submitted", form: "end", answers: { ...goodEnd, rating_belt_comfort: 9 } }, cfg).rejected).toMatch(/rating_belt_comfort is out of range/);
+    expect(step(s, { type: "form_submitted", form: "end", answers: { ...goodEnd, age_band: "forty" } }, cfg).rejected).toMatch(/age_band is out of range/);
+    const extras = { rating_vibration_felt: 6, age_band: "18_24", vision: "glasses", comment: "  fine  " };
+    const done = must(s, { type: "form_submitted", form: "end", answers: { ...goodEnd, ...extras, stray: 1 } });
+    expect(done.state.name).toBe("done");
+    const save = done.effects.find((e) => e.type === "save_form") as { answers: object };
+    expect(save.answers).toEqual({ ...goodEnd, rating_vibration_felt: 6, age_band: "18_24", vision: "glasses", comment: "fine" });
+  });
 });
 
 describe("pause means abort inside a block", () => {

@@ -36,7 +36,7 @@ export const TEXT = {
   breakLine: "Take a moment. The researcher will start the next round.",
   upNext: "Next",
   formHeadingPostBlock: "A few questions about the last round",
-  formHeadingEnd: "One last question",
+  formHeadingEnd: "A few last questions",
   submit: "Submit",
   submitHint: "Answer every question to continue.",
   /** Shown beside a slider until the participant has answered it. */

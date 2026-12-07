@@ -1,4 +1,4 @@
-# Contracts (v4, 2026-12-03)
+# Contracts (v5, 2026-12-04)
 
 The shared contracts of the rig. They live in `src/shared/` and are the only thing the lanes agree on.
 Code in a lane may change freely behind them. A contract changes only through this page (see "Changing a
@@ -88,7 +88,7 @@ the "can you feel this?" check, valid in setup and the preflight check only). `A
 
 **Forms.** `put_doc` `form_row` carries `form`: `post_block` (after B4 or B5, with its `segment` and `attempt`),
 `end` (segment and attempt null) or `demographics`. The server writes the kind as given and refuses a `post_block`
-row without a segment.
+row without a segment. The `end` answers may also carry optional items (see "Changes in v5").
 
 **PCM frame**: 32 byte little-endian header (magic `PCM1`, version 2, segment number 1 to 10, attempt, sample format,
 `chunk_index`, `frame_count`, `first_frame` uint64, `sample_rate`, channels) then raw samples. Chunk n+1 must
@@ -308,3 +308,25 @@ noise started, so every beat frame of those blocks (beat rows, DTW reference, ph
    `PCM_GAP_TOLERATED` (warning) when the chunk index confirms the meta's `pcm_gap_frames`, else the gaps stay
    `PCM_GAP` errors. A config snapshot older than v4 is judged with today's defaults for these two values.
 6. New config: `audio.outputSettle*` (six values), `audio.pcmGapToleratedMs`, `validation.clockAudioStepWarnMs`.
+
+## Changes in v5 (optional end-of-session items, 2026-12-04)
+
+Additive only. Nothing that was required changes, no event shape changes, and the phone protocol and the iOS
+fixtures are untouched (`protocolVersion` stays 2; `tools/export-protocol-fixtures.ts` output does not change).
+
+1. `end` form answers may carry nine OPTIONAL keys, asked once at the end of the session: `rating_vibration_felt`,
+   `rating_belt_comfort`, `rating_click_volume` (integers 1 to 7, same scale as the ratings), `age_band`,
+   `handedness`, `music_training`, `gaming_frequency`, `vision` (one of the stored values in
+   `DEMOGRAPHIC_VALUES`), and `comment` (text, trimmed, at most `COMMENT_MAX_CHARS` characters). Wording is a
+   placeholder owned by the questionnaire lead; the list of every item is in [07_questionnaire_items.md](07_questionnaire_items.md).
+2. `forms.ts` gains `DEMOGRAPHIC_ITEMS`, `DEMOGRAPHIC_VALUES`, `COMFORT_ITEMS`, `COMMENT_ITEM`, `COMMENT_MAX_CHARS`,
+   `OPTIONAL_END_ITEMS` and `FORM_OPTIONAL_ITEMS`. `FORM_ITEMS` and `missingFormItems` are unchanged: they mean
+   REQUIRED items, so a submission without any extra is still complete and an old session folder still validates.
+3. `FORMS_CSV_COLUMNS` has the nine keys APPENDED after `preference_reason`; every earlier column keeps its
+   position. A skipped item leaves its cell empty (and its key out of `answers_json`). A `forms.csv` written
+   before v5 has the shorter header and is read by column name, so readers must not assume the new columns exist.
+4. The `FormKind` `demographics` stays unused: the age band and the other background items travel in the `end` form,
+   so the state machine, the agenda and the `form_row` kinds are unchanged. A filled-in item must be in range
+   (`checkForm` rejects an out-of-range one); a blank one is simply left out.
+5. Privacy: an age band only, no name, no exact age. The answers stay in the local session folder like all other
+   data.

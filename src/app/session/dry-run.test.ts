@@ -4,13 +4,17 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { parseLogEvent, serializeEvent, type LogEvent } from "../../shared/events";
-import { FORMS_CSV_COLUMNS } from "../../shared/forms";
+import { FORMS_CSV_COLUMNS, OPTIONAL_END_ITEMS } from "../../shared/forms";
 import { makeRunId } from "../../shared/ids";
 import { parseLoggerClientMsg, type DocPut } from "../../shared/protocols/logger";
 import { createEventBuilder } from "../../shared/events";
 import { writeSessionFolder } from "./dry-run-folder";
 import { answersFor, autopilot, runDryRun, segmentList, startDryRun } from "./dry-run";
 import { shortConfig, driveUntil } from "./test-rig";
+
+function validatorEntryForExtras(): string | undefined {
+  return ["main.ts", "index.ts", "cli.ts"].map((f) => join(process.cwd(), "tools", "validate-session", f)).find((p) => existsSync(p));
+}
 
 const ndjsonLines = (text: string): string[] => text.split("\n").filter((l) => l.length > 0);
 
@@ -90,6 +94,29 @@ describe("scripted fake session, all blocks, every contract parser accepts it", 
     const submitted = rig.logger.events.filter((e) => e.ev === "form_submitted");
     expect(submitted.map((e) => (e.d as { form: string }).form)).toEqual(["post_block", "post_block", "end"]);
     for (const f of forms) for (const k of Object.keys(f.answers)) expect(FORMS_CSV_COLUMNS).toContain(k);
+  });
+
+  it("the end form event and forms.csv carry the optional items when they are filled in, and only the required ones when skipped", async () => {
+    const full = await runDryRun({ participantNo: 7 });
+    const endAnswers = (r: typeof full) => (r.rig.logger.events.filter((e) => e.ev === "form_submitted").at(-1)!.d as { answers: Record<string, unknown> }).answers;
+    expect(Object.keys(endAnswers(full))).toEqual(["preferred_modality", "preference_reason", ...OPTIONAL_END_ITEMS]);
+    const skipped = await runDryRun({ participantNo: 8, extras: false });
+    expect(Object.keys(endAnswers(skipped))).toEqual(["preferred_modality", "preference_reason"]);
+    expect(skipped.conductor.snapshot().state).toBe("done");
+
+    const root = mkdtempSync(join(tmpdir(), "hear-the-beat-extras-"));
+    try {
+      for (const [r, name, filled] of [[full, "P07_2026-12-09T13-02", true], [skipped, "P08_2026-12-09T13-02", false]] as const) {
+        const csv = readFileSync(join(writeSessionFolder(r.rig, root, name), "forms.csv"), "utf8").split("\n");
+        const head = csv[0]!.split(",");
+        expect(head.slice(-OPTIONAL_END_ITEMS.length)).toEqual([...OPTIONAL_END_ITEMS]);
+        const last = csv.filter((l) => l !== "").at(-1)!;
+        expect(last.split(",").length >= head.length).toBe(true);
+        expect(last.includes("2_to_5y")).toBe(filled);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("the vibration check is logged twice: the pulse and the operator's answer", async () => {
@@ -248,10 +275,25 @@ describe("a session folder on disk", () => {
   }, 120_000);
 });
 
+(validatorEntryForExtras() ? it : it.skip)("passes the validator when the participant skipped every optional end item", async () => {
+  const { rig } = await runDryRun({ participantNo: 7, extras: false });
+  const root = mkdtempSync(join(tmpdir(), "hear-the-beat-validate-skip-"));
+  try {
+    const dir = writeSessionFolder(rig, root, "P07_2026-12-09T13-02");
+    const r = spawnSync("npx", ["tsx", validatorEntryForExtras()!, dir, "--no-write", "--json"], { encoding: "utf8", cwd: process.cwd() });
+    const report = JSON.parse(r.stdout) as { ok: boolean; problems: { code: string; where: string; message: string }[] };
+    const unexpected = report.problems.filter((p) => p.code !== "CLOCK_SYNC_GAP");
+    expect(unexpected, JSON.stringify(unexpected, null, 2)).toEqual([]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 120_000);
+
 describe("form answers used by the script", () => {
   it("are complete for both forms", () => {
     expect(Object.keys(answersFor("post_block"))).toHaveLength(9);
-    expect(Object.keys(answersFor("end"))).toEqual(["preferred_modality", "preference_reason"]);
+    expect(Object.keys(answersFor("end"))).toEqual(["preferred_modality", "preference_reason", ...OPTIONAL_END_ITEMS]);
+    expect(Object.keys(answersFor("end", { extras: false }))).toEqual(["preferred_modality", "preference_reason"]);
   });
   it("a short config keeps the whole session fast", () => {
     expect(shortConfig().timing.blockLengthMs).toBe(12_000);

@@ -1,12 +1,27 @@
 /**
  * The in-app form: three ratings and NASA-TLX (all horizontal sliders with no default answer) after a combined block, the preference and a written reason at
- * the end. Item keys come from `src/shared/forms.ts`. The submit button stays disabled until `checkForm` passes,
+ * the end, followed by optional items (cue comfort, demographics, a comment) that the participant may skip. Item keys come from `src/shared/forms.ts`. The submit button stays disabled until `checkForm` passes,
  * and the conductor checks again, so an incomplete form cannot get through either way.
  */
-import { PREFERENCE_VALUES, RATING_ITEMS, RATING_SCALE, TLX_ITEMS, TLX_SCALE } from "../../shared/forms";
+import { COMFORT_ITEMS, COMMENT_ITEM, COMMENT_MAX_CHARS, PREFERENCE_VALUES, RATING_ITEMS, RATING_SCALE, TLX_ITEMS, TLX_SCALE } from "../../shared/forms";
 import { checkForm, type Answers } from "../session/form-model";
 import { clear, h } from "./dom";
-import { PREFERENCE_LABELS, PREFERENCE_QUESTION, PREFERENCE_REASON_QUESTION, RATING_LABELS, TLX_LABELS, TLX_MAJOR_EVERY, TLX_STEP, type ScaleItem } from "./form-labels";
+import {
+  COMFORT_LABELS,
+  COMMENT_QUESTION,
+  DEMOGRAPHIC_CHOICES,
+  OPTIONAL_END_HINT,
+  OPTIONAL_SECTION_HEADINGS,
+  PREFERENCE_LABELS,
+  PREFERENCE_QUESTION,
+  PREFERENCE_REASON_QUESTION,
+  RATING_LABELS,
+  TLX_LABELS,
+  TLX_MAJOR_EVERY,
+  TLX_STEP,
+  type ChoiceItem,
+  type ScaleItem,
+} from "./form-labels";
 import { UNTOUCHED, pointerFraction, pressAt, setFromInput, tickFraction, tickValues, type SliderScale, type SliderState } from "./slider-state";
 import { TEXT } from "./texts";
 
@@ -23,7 +38,7 @@ export function renderForm(container: HTMLElement, opts: FormViewOptions): void 
   clear(container);
   const answers: Answers = {};
   const submit = h("button", { class: "primary", type: "button", disabled: true }, TEXT.submit);
-  const hint = h("p", { class: "hint" }, TEXT.submitHint);
+  const hint = h("p", { class: "hint" }, opts.form === "end" ? OPTIONAL_END_HINT : TEXT.submitHint);
 
   const refresh = (): void => {
     const ok = checkForm(opts.form, answers).ok;
@@ -85,6 +100,36 @@ export function renderForm(container: HTMLElement, opts: FormViewOptions): void 
     );
   };
 
+  /** An optional single-choice item: large tap targets, no default, one radio group per key. Skipping it leaves no answer. */
+  const choiceGroup = (item: ChoiceItem): HTMLElement =>
+    h(
+      "fieldset",
+      { class: "item", "data-item": item.key },
+      h("legend", {}, item.question),
+      h(
+        "div",
+        { class: "choices compact" },
+        ...item.options.map((o) =>
+          h(
+            "label",
+            { class: "choice-card" },
+            h("input", {
+              type: "radio",
+              name: item.key,
+              value: o.value,
+              onchange: () => {
+                answers[item.key] = o.value;
+                refresh();
+              },
+            }),
+            h("span", { class: "choice-text" }, o.label),
+          ),
+        ),
+      ),
+    );
+
+  const sectionHeading = (text: string): HTMLElement => h("h2", { class: "form-section" }, text);
+
   if (opts.form === "post_block") {
     for (const k of RATING_ITEMS) container.append(slider(RATING_LABELS[k], RATING_SLIDER, null));
     for (const k of TLX_ITEMS) container.append(slider(TLX_LABELS[k], TLX_SLIDER, TLX_MAJOR_EVERY));
@@ -116,6 +161,29 @@ export function renderForm(container: HTMLElement, opts: FormViewOptions): void 
     container.append(
       h("fieldset", { class: "item", "data-item": "preferred_modality" }, h("legend", {}, PREFERENCE_QUESTION), h("div", { class: "choices" }, ...choices)),
       h("fieldset", { class: "item", "data-item": "preference_reason" }, h("legend", {}, PREFERENCE_REASON_QUESTION), reason),
+    );
+
+    // Optional items, asked once at the end of the session. None of them is ever counted by `checkForm` as missing.
+    container.append(sectionHeading(OPTIONAL_SECTION_HEADINGS.comfort));
+    for (const k of COMFORT_ITEMS) container.append(slider(COMFORT_LABELS[k], RATING_SLIDER, null));
+    container.append(sectionHeading(OPTIONAL_SECTION_HEADINGS.demographics));
+    for (const item of DEMOGRAPHIC_CHOICES) container.append(choiceGroup(item));
+    container.append(
+      sectionHeading(OPTIONAL_SECTION_HEADINGS.comment),
+      h(
+        "fieldset",
+        { class: "item", "data-item": COMMENT_ITEM },
+        h("legend", {}, COMMENT_QUESTION),
+        h("textarea", {
+          rows: 3,
+          maxlength: COMMENT_MAX_CHARS,
+          "aria-label": COMMENT_QUESTION,
+          oninput: (e: Event) => {
+            answers[COMMENT_ITEM] = (e.target as HTMLTextAreaElement).value;
+            refresh();
+          },
+        }),
+      ),
     );
   }
 

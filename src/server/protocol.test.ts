@@ -8,6 +8,8 @@ import { ALL_SAMPLE_EVENTS } from "../shared/samples/events";
 import type { LogEvent } from "../shared/events";
 import { encodePcmChunk } from "../shared/protocols/pcm";
 import { ctxFrame } from "../shared/time";
+import { FORMS_CSV_COLUMNS } from "../shared/forms";
+import { parseCsv } from "../../tools/validate-session/validate";
 import { startRigServer, type RigServer } from "./server";
 import { mkTmpRoot, TEST_CFG, blockSpec } from "./test-support/fixture";
 import { rawConnect, type RawConn } from "./test-support/raw";
@@ -228,6 +230,26 @@ describe("documents, attempt ownership and path safety", () => {
     expect(lines).toHaveLength(2);
     expect(lines[0]).toMatch(/^segment,attempt,form,rating_follow_beat/);
     expect(lines[1]).toContain('\\""hi\\""');
+  });
+
+  it("forms.csv puts the optional end items in their own appended columns, and leaves the cells empty when they are skipped", async () => {
+    const { c } = await openApp();
+    const extras = { rating_vibration_felt: 6, rating_belt_comfort: 5, rating_click_volume: 4, age_band: "25_34", handedness: "left", music_training: "over_5y", gaming_frequency: "daily", vision: "contacts", comment: 'felt "ok",\nslipped once' };
+    c.send({ type: "put_doc", run: "r1", id: 0, doc: { kind: "form_row", form: "end", segment: null, attempt: null, answers: { preferred_modality: "hap", preference_reason: "felt it", ...extras } } });
+    await c.expectType("doc_ack");
+    const rows = parseCsv(await fsp.readFile(path.join(root, "data", "P07_2026-12-09T13-02", "forms.csv"), "utf8"));
+    expect(rows[0]).toEqual([...FORMS_CSV_COLUMNS, "answers_json"]);
+    const filled = Object.fromEntries(rows[0]!.map((h, i) => [h, rows[1]![i]]));
+    expect(filled).toMatchObject({ form: "end", preferred_modality: "hap", preference_reason: "felt it", ...Object.fromEntries(Object.entries(extras).map(([k, v]) => [k, String(v)])) });
+    expect(filled.tlx_mental).toBe("");
+
+    const second = await openApp("P08", "2026-12-09T13-03", false, "r2");
+    second.c.send({ type: "put_doc", run: "r2", id: 0, doc: { kind: "form_row", form: "end", segment: null, attempt: null, answers: { preferred_modality: "aud", preference_reason: "clearer" } } });
+    await second.c.expectType("doc_ack");
+    const skipped = parseCsv(await fsp.readFile(path.join(root, "data", "P08_2026-12-09T13-03", "forms.csv"), "utf8"));
+    expect(skipped[1]).toHaveLength(FORMS_CSV_COLUMNS.length + 1);
+    const cells = Object.fromEntries(skipped[0]!.map((h, i) => [h, skipped[1]![i]]));
+    expect(cells).toMatchObject({ preferred_modality: "aud", preference_reason: "clearer", rating_vibration_felt: "", age_band: "", comment: "" });
   });
 });
 

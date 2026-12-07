@@ -16,11 +16,15 @@
  *   --reload-after <B3>          after that block, reload the participant tab and log in again with resume
  *   --fake-mic-file <wav>        play this file as the fake microphone
  *   --timeout-min <n>            give up after this many minutes (default 60)
+ *   --screenshot-dir <dir>       at the end form, save 1280x800 screenshots of it (top, then scrolled to the bottom) to <dir>
+ *   --skip-extras                leave every optional end-of-session item unanswered (default: fill them in)
  *   --keep-open                  leave the browsers running at the end (default: close them)
  *
  * Only the processes this script starts are killed. Nothing here attaches to an existing Chrome.
  */
 import { spawn, type ChildProcess } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 import WebSocket from "ws";
 import type { AppStatus } from "../src/shared/protocols/operator";
 import { Chrome, sleep, type Page } from "./e2e/browser";
@@ -37,6 +41,8 @@ interface Args {
   fakeMicFile: string | null;
   timeoutMin: number;
   keepOpen: boolean;
+  skipExtras: boolean;
+  screenshotDir: string | null;
 }
 
 function parseArgs(argv: string[]): Args {
@@ -59,6 +65,8 @@ function parseArgs(argv: string[]): Args {
     fakeMicFile: get("--fake-mic-file"),
     timeoutMin: Number(get("--timeout-min") ?? "60"),
     keepOpen: has("--keep-open"),
+    skipExtras: has("--skip-extras"),
+    screenshotDir: get("--screenshot-dir"),
   };
 }
 
@@ -67,13 +75,20 @@ const t00 = Date.now();
 const stamp = (): string => `${((Date.now() - t00) / 1000).toFixed(0).padStart(5)}s`;
 const say = (s: string): void => console.log(`${stamp()}  ${s}`);
 
-const FILL_FORM = `(() => {
+/** Optional end-of-session items (src/shared/forms.ts): skipped with --skip-extras, otherwise answered. */
+const EXTRA_KEYS = ['rating_vibration_felt', 'rating_belt_comfort', 'rating_click_volume', 'age_band', 'handedness', 'music_training', 'gaming_frequency', 'vision', 'comment'];
+
+const fillFormScript = (skipExtras: boolean): string => `(() => {
   const o = document.getElementById('overlay');
   if (!o || o.dataset.screen !== 'form') return 'no form';
+  const extras = ${JSON.stringify(EXTRA_KEYS)};
   for (const fs of o.querySelectorAll('.item[data-item]')) {
     const k = fs.dataset.item;
+    if (extras.includes(k) && ${JSON.stringify(skipExtras)}) continue;
     if (k === 'preferred_modality') fs.querySelector('input[type=radio]').click();
     else if (k === 'preference_reason') { const t = fs.querySelector('textarea'); t.value = 'end to end check'; t.dispatchEvent(new Event('input', { bubbles: true })); }
+    else if (k === 'comment') { const t = fs.querySelector('textarea'); t.value = 'e2e comment, with a comma'; t.dispatchEvent(new Event('input', { bubbles: true })); }
+    else if (fs.querySelector('input[type=radio]')) { const rs = fs.querySelectorAll('input[type=radio]'); rs[Math.min(1, rs.length - 1)].click(); }
     else {
       const r = fs.querySelector('input[type=range]');
       if (r) {
@@ -88,6 +103,7 @@ const FILL_FORM = `(() => {
   s.click();
   return 'submitted';
 })()`;
+const FILL_FORM = fillFormScript(args.skipExtras);
 
 async function main(): Promise<number> {
   const url = new URL(args.server);
@@ -164,6 +180,7 @@ async function main(): Promise<number> {
     let runningSince: { seg: string; at: number } | null = null;
     const completed = new Set<string>();
     let reloaded = false;
+    let shotDone = false;
     const consoleSeen = { participant: 0 };
 
     while (Date.now() < deadline) {
@@ -212,6 +229,23 @@ async function main(): Promise<number> {
       // The participant answers a form.
       const screen = await participant.eval<string>("document.getElementById('overlay').dataset.screen").catch(() => "");
       if (screen === "form") {
+        if (args.screenshotDir && !shotDone && (await participant.eval<boolean>("!!document.querySelector('.item[data-item=preferred_modality]')"))) {
+          shotDone = true;
+          await participant.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+          const shot = async (n: number): Promise<void> => {
+            const r = await participant.send<{ data: string }>("Page.captureScreenshot", { format: "png" });
+            fs.mkdirSync(args.screenshotDir!, { recursive: true });
+            fs.writeFileSync(path.join(args.screenshotDir!, `questionnaire-end-${n}.png`), Buffer.from(r.data, "base64"));
+            say(`screenshot questionnaire-end-${n}.png`);
+          };
+          await participant.eval("document.getElementById('overlay').scrollTo(0, 0)");
+          await sleep(300);
+          await shot(1);
+          await participant.eval("document.getElementById('overlay').scrollTo(0, 100000)");
+          await sleep(300);
+          await shot(2);
+          await participant.eval("document.getElementById('overlay').scrollTo(0, 0)");
+        }
         const r = await participant.eval<string>(FILL_FORM);
         if (r !== "submitted") say(`form: ${r}`);
         await sleep(600);

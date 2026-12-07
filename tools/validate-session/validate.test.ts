@@ -95,6 +95,64 @@ describe("a good session", () => {
   });
 });
 
+describe("optional end items in forms.csv", () => {
+  const writeForms = async (dir: string, edit: (head: string[], rows: string[][]) => string[][]): Promise<void> => {
+    const [head, ...rows] = parseCsv(await fsp.readFile(path.join(dir, "forms.csv"), "utf8"));
+    const out = edit(head!, rows.filter((r) => r.length > 1));
+    const csv = [head!, ...out].map((r) => r.map((c) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(",")).join("\n") + "\n";
+    await fsp.writeFile(path.join(dir, "forms.csv"), csv);
+  };
+  const extras = { rating_vibration_felt: 6, rating_belt_comfort: 5, rating_click_volume: 4, age_band: "25_34", handedness: "right", music_training: "none", gaming_frequency: "weekly", vision: "glasses", comment: "the phone felt fine, thanks" };
+
+  it("an old-style folder (the header before the optional columns existed) still passes", async () => {
+    const dir = await copyGood();
+    const oldCols = 3 + 9 + 2;
+    // rebuild the file as the old code wrote it: segment, attempt, form, the 11 item columns, then answers_json
+    const raw = parseCsv(await fsp.readFile(path.join(good, "forms.csv"), "utf8"));
+    const keep = (r: string[]): string[] => [...r.slice(0, oldCols), r[r.length - 1]!];
+    const csv = raw.filter((r) => r.length > 1).map((r) => keep(r).map((c) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(",")).join("\n") + "\n";
+    await fsp.writeFile(path.join(dir, "forms.csv"), csv);
+    expect(csv.split("\n")[0]!.endsWith("preference_reason,answers_json")).toBe(true);
+    const r = await validateSession(dir);
+    expect(r.ok, formatReport(r)).toBe(true);
+  });
+
+  it("a session whose end form has every optional item filled in passes", async () => {
+    const dir = await copyGood();
+    await writeForms(dir, (head, rows) =>
+      rows.map((row) => {
+        if (row[head.indexOf("form")] !== "end") return row;
+        const next = [...row];
+        for (const [k, v] of Object.entries(extras)) next[head.indexOf(k)] = String(v);
+        const aj = head.indexOf("answers_json");
+        next[aj] = JSON.stringify({ ...JSON.parse(row[aj]!), ...extras });
+        return next;
+      }),
+    );
+    const forms = parseCsv(await fsp.readFile(path.join(dir, "forms.csv"), "utf8"));
+    expect(forms.find((r) => r[forms[0]!.indexOf("form")] === "end")![forms[0]!.indexOf("age_band")]).toBe("25_34");
+    const r = await validateSession(dir);
+    expect(r.ok, formatReport(r)).toBe(true);
+  });
+
+  it("filled-in optional items do not excuse a missing required end item", async () => {
+    const dir = await copyGood();
+    await writeForms(dir, (head, rows) =>
+      rows.map((row) => {
+        if (row[head.indexOf("form")] !== "end") return row;
+        const next = [...row];
+        next[head.indexOf("preference_reason")] = "";
+        const aj = head.indexOf("answers_json");
+        const o = { ...JSON.parse(row[aj]!), ...extras };
+        delete o.preference_reason;
+        next[aj] = JSON.stringify(o);
+        return next;
+      }),
+    );
+    expectFails(await validateSession(dir), "INVALID:FORM_INCOMPLETE");
+  });
+});
+
 describe("deliberately broken folders fail with the named problem", () => {
   it("MISSING: a missing block (and the CLI exits 1)", async () => {
     const dir = await copyGood();

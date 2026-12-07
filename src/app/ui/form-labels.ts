@@ -3,7 +3,7 @@
  * participant reads. PLACEHOLDER wording for the three ratings and the preference question until the
  * questionnaire lead sends the exact items; the NASA-TLX item wording is the standard one.
  */
-import { PREFERENCE_VALUES, RATING_ITEMS, RATING_SCALE, TLX_ITEMS, TLX_SCALE } from "../../shared/forms";
+import { COMFORT_ITEMS, DEMOGRAPHIC_ITEMS, DEMOGRAPHIC_VALUES, PREFERENCE_VALUES, RATING_ITEMS, RATING_SCALE, TLX_ITEMS, TLX_SCALE } from "../../shared/forms";
 
 export interface ScaleItem {
   key: string;
@@ -43,3 +43,51 @@ export const PREFERENCE_LABELS: Record<(typeof PREFERENCE_VALUES)[number], strin
 };
 export const PREFERENCE_QUESTION = "Which beat did you prefer to clap and play with?";
 export const PREFERENCE_REASON_QUESTION = "Why? Please write a sentence or two.";
+
+/**
+ * The optional end-of-session items (contract v5). PLACEHOLDER wording, owned by the questionnaire lead (Lakmi),
+ * like the ratings above. Every item here may be skipped. The stored value of each choice is in `shared/forms.ts`.
+ */
+export const OPTIONAL_SECTION_HEADINGS = {
+  comfort: "About the cues (optional)",
+  demographics: "About you (optional)",
+  comment: "Anything else (optional)",
+} as const;
+
+export const COMFORT_LABELS: Record<(typeof COMFORT_ITEMS)[number], ScaleItem> = {
+  rating_vibration_felt: { key: "rating_vibration_felt", label: "I could clearly feel the vibration.", low: "Strongly disagree", high: "Strongly agree" },
+  rating_belt_comfort: { key: "rating_belt_comfort", label: "The phone on my abdomen was comfortable.", low: "Strongly disagree", high: "Strongly agree" },
+  rating_click_volume: { key: "rating_click_volume", label: "The click sound was at a comfortable volume.", low: "Strongly disagree", high: "Strongly agree" },
+};
+
+export interface ChoiceItem<K extends string = string> {
+  key: K;
+  question: string;
+  /** Stored value to the label shown on its tap target, in display order. */
+  options: { value: string; label: string }[];
+}
+
+const DEMOGRAPHIC_QUESTIONS: Record<(typeof DEMOGRAPHIC_ITEMS)[number], string> = {
+  age_band: "How old are you?",
+  handedness: "Which hand do you use for writing?",
+  music_training: "How much musical training have you had?",
+  gaming_frequency: "How often do you play video games?",
+  vision: "How do you see the screen?",
+};
+
+const DEMOGRAPHIC_OPTION_LABELS: { [K in (typeof DEMOGRAPHIC_ITEMS)[number]]: Record<(typeof DEMOGRAPHIC_VALUES)[K][number], string> } = {
+  age_band: { "18_24": "18 to 24", "25_34": "25 to 34", "35_44": "35 to 44", "45_plus": "45 or older", prefer_not_to_say: "Prefer not to say" },
+  handedness: { right: "Right", left: "Left", both: "Both" },
+  music_training: { none: "None", under_2y: "Under 2 years", "2_to_5y": "2 to 5 years", over_5y: "Over 5 years" },
+  gaming_frequency: { never: "Never", few_per_year: "A few times a year", monthly: "Monthly", weekly: "Weekly", daily: "Daily" },
+  vision: { none: "No correction", glasses: "Glasses", contacts: "Contact lenses" },
+};
+
+export const DEMOGRAPHIC_CHOICES: ChoiceItem[] = DEMOGRAPHIC_ITEMS.map((key) => ({
+  key,
+  question: DEMOGRAPHIC_QUESTIONS[key],
+  options: DEMOGRAPHIC_VALUES[key].map((value) => ({ value, label: (DEMOGRAPHIC_OPTION_LABELS[key] as Record<string, string>)[value]! })),
+}));
+
+export const COMMENT_QUESTION = "Anything else you want to tell us?";
+export const OPTIONAL_END_HINT = "Answer the first two questions to continue. The rest are optional.";
