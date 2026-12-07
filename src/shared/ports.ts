@@ -65,7 +65,7 @@ export interface GameStart {
 
 export type GameInput = "left" | "right";
 
-/** The gray-box runner. The real one also listens to real `keydown` events; `input` is the same thing as code. */
+/** The runner. The real one also listens to real `keydown` events; `input` is the same thing as code. */
 export interface GamePort extends Port {
   start(args: GameStart): void;
   stop(): void;

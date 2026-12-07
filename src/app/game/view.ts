@@ -1,60 +1,84 @@
 /**
- * Thin three.js view of a `GameSnapshot`. Gray-box only: flat colours, no textures, no models, no audio, no menus.
- * It holds no game state of its own: `render(snapshot)` draws what the sim says. Presentation sizes below are not
- * study tunables (lane count, lane width, speed and obstacle length come from the config).
+ * Three.js view of a `GameSnapshot`: a goofy low-poly person at the far end throws eggs at the player, who is seen
+ * from behind and dodges between the lanes. Flat-shaded procedural geometry only: no textures, models, fonts or
+ * audio. The view holds no game state of its own: `render(snapshot)` draws what the sim says, and every animation
+ * (the throw, the lean, the splat, the flash) is derived from successive snapshots and sim time. Nothing is drawn
+ * before its obstacle exists in the snapshot, so the scene gives no early warning.
+ *
+ * One obstacle is one egg per blocked lane, flying in a straight line at the exact x of its lane. The timing map
+ * between the sim's resolution of an obstacle and the drawn egg is in `view-anim.ts`. A hit (`hitLane != null`)
+ * splats on the player in the frame the sim resolves it. Presentation sizes below are not study tunables (lane
+ * count, lane width, speed, spawn distance and obstacle length come from the config).
  */
 import {
   AmbientLight,
-  BoxGeometry,
-  BufferAttribute,
-  Color,
+  BackSide,
+  CircleGeometry,
   DirectionalLight,
-  Fog,
+  DoubleSide,
   Group,
+  IcosahedronGeometry,
   InstancedMesh,
-  Material,
+  Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshLambertMaterial,
-  Object3D,
   PerspectiveCamera,
+  Quaternion,
   Scene,
-  SphereGeometry,
+  Shape,
+  ShapeGeometry,
+  Euler,
+  Color,
+  Vector3,
   WebGLRenderer,
 } from "three";
 import type { Config } from "../../shared/config";
+import { armAssignment, eggAhead, isFreshResolution, isFreshSpawn, leanTarget, smoothTo, throwPhase, THROW_MS, type Arm } from "./view-anim";
+import { createPlayer, createThrower } from "./view-chars";
+import { createScenery } from "./view-scenery";
 import type { GameSnapshot } from "./sim";
 
 const VIEW = {
-  background: 0x1b1f26,
-  track: 0x353b44,
-  divider: 0x8c94a0,
-  box: 0x9ba1a8,
-  boxHit: 0xd63a3a,
-  ballA: 0xf4f4f4,
-  ballB: 0x4a6fa5,
-  ballRadius: 0.5,
-  boxHeight: 1.1,
-  boxWidthFraction: 0.86,
-  trackLengthUnits: 140,
-  dashLengthUnits: 2.4,
-  dashPitchUnits: 6,
-  dashCount: 24,
-  camera: { fovDeg: 58, y: 5.2, behind: 8.5, lookY: 0.6, lookAhead: 14 },
-  fogNear: 25,
-  fogFar: 80,
+  camera: { fovDeg: 50, y: 5.4, behind: 8.4, lookY: 0.2, lookAhead: 12 },
   maxPixelRatio: 2,
+  /** Egg: width as a fraction of a lane, centre height (player's torso), long-axis stretch. */
+  eggWidthFraction: 0.7,
+  eggY: 1.4,
+  eggStretch: 1.3,
+  eggOutline: 1.12,
+  eggColor: 0xfff3c8,
+  eggEmissive: 0x4a4228,
+  eggOutlineColor: 0x2b1d0e,
+  eggCapacity: 32,
+  /** Front of the player's chest, ahead of the player's centre. An egg touches it at `eggRadius + this`. */
+  chestFront: 0.3,
+  /** A passed egg is scaled away between these distances ahead of the player (negative = behind). */
+  eggFadeStart: -3.5,
+  eggFadeEnd: -5.2,
+  /** The thrower stands this far beyond the spawn distance. */
+  throwerBeyond: 2.0,
+  throwerScale: 1.3,
+  leanMaxRad: 0.38,
+  leanTauMs: 55,
+  yolk: 0xffa000,
+  yolkLight: 0xffd400,
+  shell: 0xfff8e1,
+  splatMs: 950,
+  flashMs: 360,
+  maxThrowStartAgeMs: 250,
+  maxSplatLateMs: 200,
+  chipsPerSplat: 14,
+  splatSlots: 2,
 } as const;
 
-interface ObstacleMeshes {
-  group: Group;
-  /** One box per blocked lane. */
-  boxes: { lane: number; mesh: Mesh }[];
-  hitLane: number | null;
+interface ObstacleState {
+  hitHandled: boolean;
 }
 
 export interface GameView {
   render(s: GameSnapshot): void;
-  /** Forget all obstacle meshes (a new game starts). */
+  /** Forget all obstacle state (a new game starts). */
   reset(): void;
   dispose(): void;
 }
@@ -64,7 +88,9 @@ export function createGameView(opts: { container: HTMLElement; cfg: Config; hud:
   const g = cfg.game;
   const laneCenter = (g.laneCount - 1) / 2;
   const laneX = (lane: number) => (lane - laneCenter) * g.laneWidthUnits;
-  const trackWidth = g.laneCount * g.laneWidthUnits;
+  const eggRadius = (g.laneWidthUnits * VIEW.eggWidthFraction) / 2;
+  const contactAhead = eggRadius + VIEW.chestFront;
+  const throwerAhead = g.obstacleSpawnAheadUnits + VIEW.throwerBeyond;
 
   if (getComputedStyle(container).position === "static") container.style.position = "relative";
 
@@ -74,14 +100,12 @@ export function createGameView(opts: { container: HTMLElement; cfg: Config; hud:
   container.appendChild(renderer.domElement);
 
   const scene = new Scene();
-  scene.background = new Color(VIEW.background);
-  scene.fog = new Fog(VIEW.background, VIEW.fogNear, VIEW.fogFar);
-  scene.add(new AmbientLight(0xffffff, 1.6));
-  const sun = new DirectionalLight(0xffffff, 1.4);
-  sun.position.set(-4, 10, 6);
+  scene.add(new AmbientLight(0xffffff, 1.7));
+  const sun = new DirectionalLight(0xfff4e0, 1.5);
+  sun.position.set(-6, 12, 8);
   scene.add(sun);
 
-  const camera = new PerspectiveCamera(VIEW.camera.fovDeg, 1, 0.1, 200);
+  const camera = new PerspectiveCamera(VIEW.camera.fovDeg, 1, 0.5, 500);
   camera.position.set(0, VIEW.camera.y, VIEW.camera.behind);
   camera.lookAt(0, VIEW.camera.lookY, -VIEW.camera.lookAhead);
 
@@ -91,55 +115,94 @@ export function createGameView(opts: { container: HTMLElement; cfg: Config; hud:
     return x;
   };
 
-  // Track: one flat slab.
-  const trackMat = own(new MeshLambertMaterial({ color: VIEW.track }));
-  const trackGeo = own(new BoxGeometry(trackWidth, 0.2, VIEW.trackLengthUnits));
-  const track = new Mesh(trackGeo, trackMat);
-  track.position.set(0, -0.1, -VIEW.trackLengthUnits / 2 + VIEW.camera.behind);
-  scene.add(track);
+  const scenery = createScenery({
+    scene,
+    laneCount: g.laneCount,
+    laneWidth: g.laneWidthUnits,
+    spawnAhead: g.obstacleSpawnAheadUnits,
+    behind: VIEW.camera.behind + 2,
+  });
 
-  // Lane dividers: dashes that scroll with the distance travelled, so forward motion is visible.
-  const dividerCount = g.laneCount - 1;
-  const dashGeo = own(new BoxGeometry(0.12, 0.02, VIEW.dashLengthUnits));
-  const dashMat = own(new MeshLambertMaterial({ color: VIEW.divider }));
-  const dashes = new InstancedMesh(dashGeo, dashMat, dividerCount * VIEW.dashCount);
-  scene.add(dashes);
-  const dummy = new Object3D();
+  // People
+  const player = createPlayer();
+  scene.add(player.group);
+  const thrower = createThrower();
+  thrower.group.position.set(0, 0, -throwerAhead);
+  thrower.group.scale.setScalar(VIEW.throwerScale);
+  scene.add(thrower.group);
+  const shadowGeo = own(new CircleGeometry(1, 10));
+  const shadowMat = own(new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }));
+  const playerShadow = new Mesh(shadowGeo, shadowMat);
+  playerShadow.rotation.x = -Math.PI / 2;
+  playerShadow.scale.set(0.75, 0.5, 1);
+  playerShadow.position.y = 0.17;
+  scene.add(playerShadow);
+  const throwerShadow = new Mesh(shadowGeo, shadowMat);
+  throwerShadow.rotation.x = -Math.PI / 2;
+  throwerShadow.scale.set(1.9, 1.4, 1);
+  throwerShadow.position.set(0, 0.17, -throwerAhead);
+  scene.add(throwerShadow);
 
-  // Ball: octant-coloured sphere (vertex colours, no texture) so the roll is visible.
-  const ballGeo = own(new SphereGeometry(VIEW.ballRadius, 24, 16));
-  const pos = ballGeo.getAttribute("position");
-  const colors = new Float32Array(pos.count * 3);
-  const ca = new Color(VIEW.ballA);
-  const cb = new Color(VIEW.ballB);
-  for (let i = 0; i < pos.count; i++) {
-    const odd = (pos.getX(i) >= 0 ? 1 : 0) ^ (pos.getY(i) >= 0 ? 1 : 0) ^ (pos.getZ(i) >= 0 ? 1 : 0);
-    const c = odd ? cb : ca;
-    colors.set([c.r, c.g, c.b], i * 3);
+  // Eggs: one instanced mesh for the eggs, one for their dark outlines (back faces), so each egg is a drawn shape
+  // with a clear edge against both the grass and the lane tiles.
+  const eggGeo = own(new IcosahedronGeometry(1, 1));
+  const eggMat = own(new MeshLambertMaterial({ color: VIEW.eggColor, emissive: VIEW.eggEmissive, flatShading: true, fog: false }));
+  const outlineMat = own(new MeshBasicMaterial({ color: VIEW.eggOutlineColor, side: BackSide, fog: false }));
+  const eggs = own(new InstancedMesh(eggGeo, eggMat, VIEW.eggCapacity));
+  const outlines = own(new InstancedMesh(eggGeo, outlineMat, VIEW.eggCapacity));
+  eggs.frustumCulled = false;
+  outlines.frustumCulled = false;
+  scene.add(outlines, eggs);
+
+  // Splat: a yellow-orange star (two layers) on the player's back, plus flying yolk and shell chips.
+  const starShape = new Shape();
+  const points = 14;
+  for (let p = 0; p < points * 2; p++) {
+    const a = (p / (points * 2)) * Math.PI * 2;
+    const r = p % 2 === 0 ? 1 + 0.18 * Math.sin(p * 2.3) : 0.55 + 0.08 * Math.cos(p * 1.7);
+    if (p === 0) starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
   }
-  ballGeo.setAttribute("color", new BufferAttribute(colors, 3));
-  const ballMat = own(new MeshLambertMaterial({ vertexColors: true }));
-  const ball = new Mesh(ballGeo, ballMat);
-  scene.add(ball);
-
-  // Obstacles: unit box scaled per lane, two shared materials.
-  const boxGeo = own(new BoxGeometry(1, 1, 1));
-  const boxMat: Material = own(new MeshLambertMaterial({ color: VIEW.box }));
-  const boxHitMat: Material = own(new MeshLambertMaterial({ color: VIEW.boxHit }));
-  const obstacles = new Map<number, ObstacleMeshes>();
-
-  function makeObstacle(blocked: readonly number[]): ObstacleMeshes {
+  starShape.closePath();
+  const starGeo = own(new ShapeGeometry(starShape));
+  const starOuterMat = own(new MeshBasicMaterial({ color: VIEW.yolk, side: DoubleSide, fog: false }));
+  const starInnerMat = own(new MeshBasicMaterial({ color: VIEW.yolkLight, side: DoubleSide, fog: false }));
+  interface SplatSlot {
+    group: Group;
+    start: number; // sim ms, or -1 when idle
+    x: number;
+  }
+  const splats: SplatSlot[] = [];
+  for (let k = 0; k < VIEW.splatSlots; k++) {
     const group = new Group();
-    const boxes = blocked.map((lane) => {
-      const mesh = new Mesh(boxGeo, boxMat);
-      mesh.scale.set(g.laneWidthUnits * VIEW.boxWidthFraction, VIEW.boxHeight, g.obstacleLengthUnits);
-      mesh.position.set(laneX(lane), VIEW.boxHeight / 2, 0);
-      group.add(mesh);
-      return { lane, mesh };
-    });
+    const outer = new Mesh(starGeo, starOuterMat);
+    const inner = new Mesh(starGeo, starInnerMat);
+    inner.scale.setScalar(0.62);
+    inner.position.z = 0.01;
+    inner.rotation.z = 0.3;
+    group.add(outer, inner);
+    group.visible = false;
     scene.add(group);
-    return { group, boxes, hitLane: null };
+    splats.push({ group, start: -1, x: 0 });
   }
+  let nextSplat = 0;
+  const chipGeo = own(new IcosahedronGeometry(1, 0));
+  const chipMat = own(new MeshBasicMaterial({ color: 0xffffff, fog: false }));
+  const chips = own(new InstancedMesh(chipGeo, chipMat, VIEW.splatSlots * VIEW.chipsPerSplat));
+  chips.frustumCulled = false;
+  scene.add(chips);
+  const chipDir: { vx: number; vy: number; vz: number; size: number }[] = [];
+  for (let c = 0; c < VIEW.chipsPerSplat; c++) {
+    const a = c * 2.399 + 0.4;
+    const sp = 2.2 + ((c * 37) % 10) * 0.45;
+    chipDir.push({ vx: Math.cos(a) * sp, vy: 3 + ((c * 53) % 7) * 0.55, vz: 1.2 + Math.sin(a) * sp * 0.6, size: 0.12 + ((c * 29) % 5) * 0.035 });
+  }
+  const zeroM = new Matrix4().makeScale(0, 0, 0);
+  for (let k = 0; k < chips.count; k++) {
+    chips.setMatrixAt(k, zeroM);
+    chips.setColorAt(k, new Color(k % 2 === 0 ? VIEW.yolk : VIEW.shell));
+  }
+  if (chips.instanceColor) chips.instanceColor.needsUpdate = true;
 
   // HUD: the hit count only.
   let hudEl: HTMLDivElement | null = null;
@@ -163,44 +226,164 @@ export function createGameView(opts: { container: HTMLElement; cfg: Config; hud:
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => resize()) : null;
   ro?.observe(container);
 
-  let last: GameSnapshot | null = null;
+  // Derived animation state. All times are sim ms (snapshot.tSimMs), never the wall clock.
+  const obstacleState = new Map<number, ObstacleState>();
+  const armStart: Record<Arm, number> = { right: -1, left: -1 };
+  const armYaw: Record<Arm, number> = { right: 0, left: 0 };
+  let flashStart = -1;
+  let hopStart = -1;
+  let lean = 0;
+  let lastT = -1;
+
+  const euler = new Euler();
+  const qTmp = new Quaternion();
+  const mTmp = new Matrix4();
+  const vTmp = new Vector3();
+  const sTmp = new Vector3();
+  const flashColor = new Color();
+
+  function resetAnimation(): void {
+    obstacleState.clear();
+    armStart.right = armStart.left = -1;
+    flashStart = -1;
+    hopStart = -1;
+    lean = 0;
+    lastT = -1;
+    for (const sp of splats) {
+      sp.start = -1;
+      sp.group.visible = false;
+    }
+    for (let k = 0; k < chips.count; k++) chips.setMatrixAt(k, zeroM);
+    chips.instanceMatrix.needsUpdate = true;
+  }
+
+  function startSplat(t: number, x: number): void {
+    const sp = splats[nextSplat]!;
+    nextSplat = (nextSplat + 1) % splats.length;
+    sp.start = t;
+    sp.x = x;
+    flashStart = t;
+    hopStart = t;
+  }
 
   function render(s: GameSnapshot): void {
-    last = s;
-    ball.position.set(laneX(0) + s.ballX * g.laneWidthUnits, VIEW.ballRadius, 0);
-    ball.rotation.x = -s.distanceUnits / VIEW.ballRadius;
+    const t = s.tSimMs;
+    if (t < lastT) resetAnimation();
+    const dt = lastT < 0 ? 0 : t - lastT;
+    lastT = t;
+    const px = laneX(0) + s.ballX * g.laneWidthUnits;
 
-    const offset = s.distanceUnits % VIEW.dashPitchUnits;
-    let i = 0;
-    for (let d = 0; d < dividerCount; d++) {
-      const x = (laneX(d) + laneX(d + 1)) / 2;
-      for (let k = 0; k < VIEW.dashCount; k++) {
-        dummy.position.set(x, 0.01, VIEW.camera.behind - k * VIEW.dashPitchUnits + offset);
-        dummy.updateMatrix();
-        dashes.setMatrixAt(i++, dummy.matrix);
-      }
-    }
-    dashes.instanceMatrix.needsUpdate = true;
-
+    // Obstacles: new ids start a throw, hits start a splat, eggs are placed from the snapshot's z.
+    let eggCount = 0;
     const seen = new Set<number>();
     for (const o of s.obstacles) {
       seen.add(o.id);
-      let m = obstacles.get(o.id);
-      if (!m) {
-        m = makeObstacle(o.blockedLanes);
-        obstacles.set(o.id, m);
+      let st = obstacleState.get(o.id);
+      if (!st) {
+        st = { hitHandled: false };
+        obstacleState.set(o.id, st);
+        if (isFreshSpawn(o.z, g.obstacleSpawnAheadUnits, g.speedUnitsPerSecond, VIEW.maxThrowStartAgeMs)) {
+          for (const { lane, arm } of armAssignment(o.blockedLanes, g.laneCount, o.id)) {
+            armStart[arm] = t;
+            const shoulderX = (arm === "right" ? -1.3 : 1.3) * VIEW.throwerScale;
+            armYaw[arm] = Math.max(-0.6, Math.min(0.6, Math.atan2(laneX(lane) - shoulderX, 2.4)));
+          }
+        }
       }
-      m.group.position.z = -o.z;
-      if (m.hitLane !== o.hitLane) {
-        m.hitLane = o.hitLane;
-        for (const b of m.boxes) b.mesh.material = b.lane === o.hitLane ? boxHitMat : boxMat;
+      if (o.hitLane !== null && !st.hitHandled) {
+        st.hitHandled = true;
+        if (isFreshResolution(o.z, g.obstacleLengthUnits, g.speedUnitsPerSecond, VIEW.maxSplatLateMs)) startSplat(t, px);
+      }
+      const d = eggAhead(o.z, g.obstacleLengthUnits, contactAhead);
+      if (d < VIEW.eggFadeEnd) continue;
+      const fade = d >= VIEW.eggFadeStart ? 1 : (d - VIEW.eggFadeEnd) / (VIEW.eggFadeStart - VIEW.eggFadeEnd);
+      for (const lane of o.blockedLanes) {
+        if (lane === o.hitLane) continue; // this egg is the splat now
+        if (eggCount >= VIEW.eggCapacity) break;
+        // straight line at the exact x of the lane; only the tumble depends on distance
+        euler.set(-d * 0.9, 0, 0.25 * Math.sin(d * 0.7));
+        qTmp.setFromEuler(euler);
+        const r = eggRadius * fade;
+        mTmp.compose(vTmp.set(laneX(lane), VIEW.eggY, -d), qTmp, sTmp.set(r, r * VIEW.eggStretch, r));
+        eggs.setMatrixAt(eggCount, mTmp);
+        const ro2 = VIEW.eggOutline;
+        mTmp.compose(vTmp.set(laneX(lane), VIEW.eggY, -d), qTmp, sTmp.set(r * ro2, r * VIEW.eggStretch * ro2, r * ro2));
+        outlines.setMatrixAt(eggCount, mTmp);
+        eggCount++;
       }
     }
-    for (const [id, m] of obstacles) {
-      if (seen.has(id)) continue;
-      scene.remove(m.group);
-      obstacles.delete(id);
+    for (const id of obstacleState.keys()) if (!seen.has(id)) obstacleState.delete(id);
+    eggs.count = eggCount;
+    outlines.count = eggCount;
+    eggs.instanceMatrix.needsUpdate = true;
+    outlines.instanceMatrix.needsUpdate = true;
+
+    // Player: lean toward the lane being moved to, idle bob.
+    lean = smoothTo(lean, leanTarget(s.ballX, s.targetLane, VIEW.leanMaxRad), dt, VIEW.leanTauMs);
+    player.group.position.set(px, 0.04 * Math.sin(t / 240) + 0.04, 0);
+    player.lean.rotation.z = -lean;
+    playerShadow.position.x = px;
+
+    // Flash: white pulse on the player right after a hit.
+    const fAge = flashStart < 0 ? -1 : t - flashStart;
+    let flash = 0;
+    if (fAge >= 0 && fAge < VIEW.flashMs) flash = fAge < 120 ? 1 : 1 - (fAge - 120) / (VIEW.flashMs - 120);
+    for (const m of player.flashMaterials) {
+      m.emissive.copy(flashColor.setRGB(1, 1 - 0.25 * (1 - flash), 1 - 0.8 * (1 - flash)));
+      m.emissiveIntensity = flash;
     }
+
+    // Splats and chips.
+    for (let k = 0; k < splats.length; k++) {
+      const sp = splats[k]!;
+      if (sp.start < 0) continue;
+      const age = t - sp.start;
+      if (age >= VIEW.splatMs) {
+        sp.start = -1;
+        sp.group.visible = false;
+        for (let c = 0; c < VIEW.chipsPerSplat; c++) chips.setMatrixAt(k * VIEW.chipsPerSplat + c, zeroM);
+        continue;
+      }
+      const pop = age < 90 ? (age / 90) * 1.25 : age < 170 ? 1.25 - ((age - 90) / 80) * 0.25 : 1;
+      const out = age > VIEW.splatMs - 250 ? (VIEW.splatMs - age) / 250 : 1;
+      const size = 0.95 * pop * out;
+      sp.group.visible = true;
+      sp.group.position.set(sp.x, 1.75 - 0.25 * Math.min(1, age / 600), 0.75);
+      sp.group.rotation.set(-0.45, 0, age * 0.0004);
+      sp.group.scale.setScalar(Math.max(0.001, size));
+      const ts = age / 1000;
+      for (let c = 0; c < VIEW.chipsPerSplat; c++) {
+        const cd = chipDir[c]!;
+        const cs = cd.size * out;
+        mTmp.compose(vTmp.set(sp.x + cd.vx * ts, 1.6 + cd.vy * ts - 7 * ts * ts, 0.3 + cd.vz * ts), qTmp.identity(), sTmp.set(cs, cs, cs));
+        chips.setMatrixAt(k * VIEW.chipsPerSplat + c, mTmp);
+      }
+    }
+    chips.instanceMatrix.needsUpdate = true;
+
+    // Thrower: wobble, arm swing, a hop when he scores a hit.
+    const body = thrower.body;
+    body.rotation.z = 0.035 * Math.sin(t / 380);
+    thrower.head.rotation.z = 0.09 * Math.sin(t / 270 + 1);
+    thrower.head.rotation.x = 0.04 * Math.sin(t / 310);
+    let hop = 0;
+    if (hopStart >= 0) {
+      const hAge = t - hopStart;
+      if (hAge >= 0 && hAge < 420) hop = 0.7 * Math.sin((Math.PI * hAge) / 420);
+    }
+    body.position.y = hop + 0.05 * Math.sin(t / 300 + 2);
+    for (const arm of ["right", "left"] as const) {
+      const node = arm === "right" ? thrower.armRight : thrower.armLeft;
+      const age = armStart[arm] < 0 ? -1 : t - armStart[arm];
+      const ph = age >= 0 && age < THROW_MS ? throwPhase(age) : 0;
+      const side = arm === "right" ? -1 : 1;
+      node.rotation.order = "YXZ";
+      node.rotation.x = -(0.25 + ph * 2.0) + 0.05 * Math.sin(t / 330 + side);
+      node.rotation.y = side * 0.12 + ph * (armYaw[arm] - side * 0.12);
+      node.rotation.z = 0;
+    }
+
+    scenery.update(t);
 
     if (hudEl && s.hits !== hudHits) {
       hudHits = s.hits;
@@ -212,21 +395,22 @@ export function createGameView(opts: { container: HTMLElement; cfg: Config; hud:
   return {
     render,
     reset() {
-      for (const m of obstacles.values()) scene.remove(m.group);
-      obstacles.clear();
+      resetAnimation();
+      eggs.count = 0;
+      outlines.count = 0;
       hudHits = -1;
-      last = null;
     },
     dispose() {
       ro?.disconnect();
-      for (const m of obstacles.values()) scene.remove(m.group);
-      obstacles.clear();
-      dashes.dispose();
+      scenery.dispose();
+      scene.remove(player.group, thrower.group, playerShadow, throwerShadow, eggs, outlines, chips, ...splats.map((sp) => sp.group));
+      player.dispose();
+      thrower.dispose();
       for (const d of disposables) d.dispose();
       renderer.dispose();
       renderer.domElement.remove();
       hudEl?.remove();
-      last = null;
+      obstacleState.clear();
     },
   };
 }

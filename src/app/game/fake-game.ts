@@ -1,5 +1,5 @@
 /**
- * FAKE. A scripted stand-in for the gray-box runner (lane M4 replaces it behind `GamePort`). Deterministic from
+ * FAKE. A scripted stand-in for the runner (lane M4 replaces it behind `GamePort`). Deterministic from
  * the seed: an obstacle every `60000 / requiredChangesPerMinute` ms, each blocking one random lane, resolved
  * after the travel time. It never stops. Emits game events with both `t` (master) and `t_sim_ms`.
  */
